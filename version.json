@@ -1,0 +1,25 @@
+{
+  "name": "ViceBnB",
+  "version": "0.3.0",
+  "release_label": "0.3 Handset",
+  "status": "test build",
+  "platform": "Windows x64",
+  "game": "GTA VI",
+  "dependencies": [
+    {
+      "name": "Leonida Local",
+      "version": "1.0.0-rc.6",
+      "required": true,
+      "bundled": false
+    },
+    {
+      "name": "VISE",
+      "version": "compatible build with phone_app, vise_helpers and Luau events",
+      "required": true,
+      "bundled": false
+    }
+  ],
+  "entrypoint": "scripts/vicebnb.luau",
+  "native_plugin": "plugins/ViceBnBReader.asi",
+  "notes": "Project metadata, not an Aviary-specific dependency manifest."
+}
