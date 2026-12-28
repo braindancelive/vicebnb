@@ -1,0 +1,25 @@
+# ViceBnB — v0.3.0 Handset
+
+GTA VI in-game phone app for hosting residences purchased through **Leonida Local**. **Leonida Local v1.0.0-rc.6 (RC6) is required**, along with a compatible VISE build providing `phone_app`, `vise_helpers`, and Luau events. Windows x64. Dependencies are not bundled.
+
+## Install
+
+Install VISE and original, unmodified Leonida Local RC6 first. Close the game and back up your save plus `scripts/.data`. Extract the ViceBnB runtime package into the game `bin` folder (`plugins/ViceBnBReader.asi`, `scripts/vicebnb.luau`, the two PNGs, and two `scripts/lib` files). Restart and open ViceBnB in the phone grid.
+
+Do **not** install over ViceBnB 0.1: restore the original `tc_estates.luau` and remove old `tc_vicebnb.luau`. Upgrade from 0.2 by replacing only ViceBnB files. Preserve `scripts/.data`. Old 0.1 rental data is not imported.
+
+## Functionality
+
+Use Up/Down, Enter and Backspace. Choose an eligible purchased home, list it at 0.3%, 0.5%, or 0.8% of its purchase price per night, minus 15% costs. First stay starts after 30/60/90 eligible seconds, lasting 1–3 nights at 180 eligible seconds each. Guests are **simulated, not physical NPCs**. No offline catch-up. Collect earnings manually into shared wallet and save.
+
+## Compatibility and safety
+
+The ASI reads Leonida Local RC6 v2 `scripts/.data/tc_estates.json` read-only and sends valid deeds (sites 13–25) through VISE events. ViceBnB maintains its own `scripts/.data/vicebnb.json`. Pending/uncertain payouts require manual review; do not retry. Pause and collect before selling. Close phone before character switch. No Leonida Local source file modifications or VISE SDK files are distributed. This is a **test build** with no independently verified broad compatibility.
+
+## Distribution
+
+Runtime package contains six installed files. Source package contains Luau, images and `developer/` sources; native ASI is in the runtime package. For Aviary, declare **Leonida Local RC6** as a **required dependency** and compatible VISE as another requirement. This README is human-readable dependency information, not an Aviary-specific manifest.
+
+## Build
+
+See `developer/BUILD.txt` in the source package; requires VISE SDK header `vise.h`, and the supplied instructions use Zig 0.13.0.

@@ -1,0 +1,11 @@
+ViceBnB 0.3 | standalone test build for Leonida Local RC6
+Requires Windows x64, VISE with phone_app, vise_helpers and Luau events, and original unmodified Leonida Local RC6. Intended layout is game executable in bin, plugins and scripts beneath bin. Never install on top of ViceBnB 0.1. If installed previously, first restore your original tc_estates.luau and remove only the old add-on's tc_vicebnb.luau. Previous rental data is not imported.
+
+Back up saves and mod storage together. Close game. Copy plugins and scripts into bin. When upgrading 0.2 replace only ViceBnB files. The reader and host logic are identical. Keep scripts/.data and all other mods unchanged. Open ViceBnB in the phone grid. Select a purchased home, choose a rate and list. Rates are 0.3%, 0.5%, 0.8% of receipt price before 15% costs. First stay after 30, 60 or 90 eligible seconds. 1–3 nights of 180 eligible seconds. Buyer only, no offline catch-up or physical guests. Reopen for updated amounts. Collect explicitly to shared wallet and save. No LL journal entries. Test on a cloned save.
+
+The ASI opens scripts/.data/tc_estates.json read-only once per second and sends residence ID, buyer inventory ID and price for sites 13–25 to the VISE event bus. Requires plain RC6 v2 ledger and matching receipt. Missing, legacy or pending deeds produce no listings. Only the add-on writes its own scripts/.data/vicebnb.json. Do not retry an uncertain payment. Pending rental records lock for review. Sale cannot be blocked. Pause, finish and collect before selling. Lost ownership suspends access. Rebuy by the same inventory may resume old records. Different buyers cannot inherit them. The file snapshot and game wallet cannot be locked together. Avoid simultaneous property changes. Time is sampled once per second and checkpoints every 15s.
+
+To remove, delete only the six ViceBnB runtime files. Keep the add-on data alongside the matching save. No LL files or VISE SDK files are distributed. No live compatibility claim.
+
+Phone controls
+Up and Down move the highlight. Enter opens or confirms. Backspace returns. No overlay or global hotkeys. The app uses the game graphics backend and a private render target on the held phone. Close the phone before switching characters. Restart after installation. Listings use original illustrative art. Guests are simulated. No mouse required.

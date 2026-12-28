@@ -1,0 +1,44 @@
+local store,app,tick,event,open={},nil,nil,nil,false
+local money,owner,credits,fail,mission=100,-9,0,false,false
+package.preload.phone_app=function()return {create_app=function(a)
+ app=a
+ a.set_rows=function(self,rows)self.rows=rows end
+ a.handle_input=function()end
+ return a end} end
+package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
+package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
+vise={on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
+ events={on=function(_,f)event=f end},
+ storage={get=function(k)return store[k]end,set=function(k,v)assert(k=="vicebnb1_13")store[k]=v return true end},
+ gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
+ app_poll=function()if open then open=false return 4 end end}},
+ native={call=function(k,s,p,d)
+ if k:match("INVENTORY") then return owner end
+ if k:match("_ADD_CASH") then
+ if d~=0 then credits=credits+1 money=money+d if fail then error("interrupt") end end
+ return money end
+ return mission end}}
+dofile("developer/fixture.lua")
+local raw="v2;13,-9,10000"
+local function step(str)event(str or raw)for i=1,4 do tick(.25)end end
+local function run(n) for i=1,n do step()end end
+local function find(s)for _,row in ipairs(app.rows) do if row.label==s then return row.on_select end end end
+local function hit(s)assert(find(s),s)()end
+local function home()open=true step()hit("10th Ave")end
+dofile("scripts/vicebnb.luau")
+step()home()hit("List this home")
+local k="vicebnb1_13"
+local start=store[k]
+mission=true run(200) mission=false
+owner=7 run(200)home()assert(not find("Pause listing") and store[k]==start)
+owner=-9 home()run(250)home()
+hit("Collect $43")hit("Collect $43")
+step("v2")assert(credits==0)
+run(3)home()hit("Collect $43")hit("Collect $43")step()
+assert(money==143 and credits==1)
+home()assert(not find("Collect $43"))
+run(185)home()hit("Collect $43")hit("Collect $43")fail=true step()
+assert(store[k]:match("^pending|") and credits==2)
+run(200)home()assert(not find("Collect $43") and credits==2)
+verifyScreen(app)
+print("PASS")

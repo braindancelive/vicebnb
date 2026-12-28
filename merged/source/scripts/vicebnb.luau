@@ -1,0 +1,142 @@
+-- ViceBnB 0.3 standalone. No imports from Leonida Local.
+local Phone=require("phone_app")
+local screen=require("vicebnb_screen")
+local helpers=require("vise_helpers")
+local N=vise.native.call
+local ui=vise.gameui
+local phone=ui.phone
+local db=vise.storage
+local B={}
+local deeds,age,revision=nil,10,0
+local names={"10th Ave","9th Ave","Capri","Star Island","Leaf Links","Belville","Lake Bonner","Salton","Hamlet","Lake Tallaloko","Watson Lake","Kelly County","Southside"}
+local function snapshot(raw)
+    if type(raw)~="string" or raw:sub(1,2)~="v2" then return nil end
+    local result={}
+    local rebuilt="v2"
+    for row in raw:gmatch(";([^;]+)") do
+        local i,id,paid=row:match("^(%d+),(%-?%d+),(%d+)$")
+        i,id,paid=tonumber(i),tonumber(id),tonumber(paid)
+        if not i or i<13 or i>25 or result[i] or id==0 or id==-1 or id< -2147483648 or id>2147483647 or paid<1 or paid>10000000 then return nil end
+        result[i]={owner=id,price=paid}
+        rebuilt=rebuilt..";"..row
+    end
+    if rebuilt==raw then return result end
+end
+vise.events.on("vicebnb.deeds.v1",function(raw)
+    deeds=snapshot(raw)
+    age=0
+    revision=revision+1
+end)
+local function synced() return deeds~=nil and age<2.5 end
+local function site(i)
+    local r=synced() and deeds[i]
+    if r then return {[1]=names[i-12],[5]=r.price,roomPoint=true},true,r end
+end
+local function say(msg)
+    vise.log("ViceBnB | "..tostring(msg))
+    pcall(ui.notice,"tip","",tostring(msg),nil,4)
+end
+local function check(ok,msg) if not ok then error(msg,0) end end
+local function cash(n)return "$"..tostring(n) end
+local balance
+function B.owner()
+    local h=helpers.player_ped()
+    if not h then return nil end
+    local id=N("INVENTORY::_INVENTORY_GET_INVENTORY_ID_FROM_PED","h->i32",h)
+    if id and id~=0 and id~=-1 then return id end
+end
+local function wallet(delta) return N("VISE::_ADD_CASH","u32,i64->i64",0x545AA73A,delta) end
+function B.quote() return B.owner(),wallet(0) end
+local function refresh() B.account,balance=B.quote() end
+function B.ready()
+    check(synced() and B.account,"Deeds offline")
+    for _,k in ipairs({"MISC::_IS_SAVE_IN_PROGRESS","VISE::_IS_MISSION_ACTIVE","STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS","ANIMSCENE::_IS_CUTSCENE_PLAYING"}) do
+        check(N(k,"->b")==false,"Use in free roam")
+    end
+    local id,b=B.quote()
+    check(id==B.account and b==balance and type(b)=="number" and b>=0 and b%1==0,"Account changed")
+end
+function B.write(k,v) return db.set(k,v)==true and db.get(k)==v end
+function B.settle(nextRow,amount,k,prior)
+    B.ready()
+    local i=tonumber(k:match("^vicebnb1_(%d+)$"))
+    local r=deeds[i]
+    check(r and r.owner==B.account and db.get(k)==prior,"Deed changed")
+    local after=balance+amount
+    check(amount>0 and amount%1==0 and after<=2147483647,"Bank limit")
+    local pending=table.concat({"pending",B.account,balance,after,prior,nextRow},"|")
+    check(B.write(k,pending),"Reservation failed")
+    B.ready()
+    check(db.get(k)==pending,"Reservation changed")
+    local observed=wallet(amount)
+    local id,b=B.quote()
+    check(id==B.account and b==after and observed==after and db.get(k)==pending and B.write(k,nextRow),"Payment needs review")
+end
+local app,host,tile,pic,queue
+local root=true
+local function back()
+    queue=nil
+    if root then app.visible=false else host.portfolio() end
+end
+app=Phone.create_app({id="vicebnb",title="ViceBnB",on_back=back,theme={accent={.4,.93,.82,1},header_bg={.08,.2,.29,1}}})
+local function page(opts,title)
+    if root and title=="ViceBnB" then app.photo=app.selected end
+    root=title=="ViceBnB / Homes"
+    local rows={}
+    for _,item in ipairs(opts) do
+        local cb=item[2]
+        if item[1]=="Back" or item[1]=="Cancel" then cb=back end
+        table.insert(rows,{kind=cb and "action" or "info",label=item[1],detail=item[3],on_select=cb})
+    end
+    app.title=title
+    app.selected=0
+    app:set_rows(rows)
+    app.visible=true
+end
+local function ask(label,fn,name)
+    page({{name,nil,"Collect to shared wallet"},{label,function()
+        if not queue then queue={run=fn,rev=revision,ttl=2.5} end
+    end},{"Cancel",back}},"Review payment")
+end
+host=require("vicebnb_host").new({bank=B,check=check,cash=cash,say=say,ask=ask,refresh=refresh,
+    idle=function()return not app.visible end,balance=function()return balance end,site=site,synced=synced,page=page})
+local retry=0
+local function tick(dt)
+    dt=math.min(.25,math.max(0,dt))
+    age=age+dt
+    if synced() then host.tick(dt) end
+    if not tile then
+        retry=retry-dt
+        if retry>0 then return end
+        retry=3
+        pic=pic or ui.picture_load("vicebnb.png","vicebnb_icon")
+        if pic then tile=phone.app_add("vicebnb","ViceBnB",pic) end
+        return
+    end
+    local event,why=phone.app_poll(tile)
+    if why=="not_found" then tile=nil app.visible=false queue=nil return end
+    if not phone.is_open() then app.visible=false queue=nil return end
+    if event==tile then
+        queue=nil
+        if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check ViceBnBReader and RC6 save"},{"Back",back}},"ViceBnB / Homes") end
+        return
+    end
+    if not app.visible then return end
+    if not screen.frame(app,dt) then return end
+    if queue then
+        local q=queue
+        q.ttl=q.ttl-dt
+        if q.ttl<=0 or not synced() then queue=nil error("Deeds offline",0) end
+        if revision>q.rev then queue=nil q.run() host.portfolio() end
+        return
+    end
+    app:handle_input()
+end
+local delay=0
+vise.on_tick(function(dt)
+    if delay>0 then delay=delay-dt return end
+    local ok,msg=pcall(tick,dt)
+    if not ok or not app.visible then pcall(screen.close) end
+    if not ok then queue=nil app.visible=false delay=2 say(msg) end
+end)
+vise.on_unload(function() pcall(screen.close) if tile then pcall(phone.app_remove,tile) end end)
