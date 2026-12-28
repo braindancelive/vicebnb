@@ -2,6 +2,8 @@
 
 GTA VI in-game phone app for hosting residences purchased through **Leonida Local**. **Leonida Local v1.0.0-rc.6 (RC6) is required**, along with a compatible VISE build providing `phone_app`, `vise_helpers`, and Luau events. Windows x64. Dependencies are not bundled.
 
+[Download ViceBnB v0.3.0 runtime ZIP](https://github.com/braindancelive/vicebnb/releases/download/v0.3.0/ViceBnB-v0.3.0-runtime.zip)
+
 ## Install
 
 Install VISE and original, unmodified Leonida Local RC6 first. Close the game and back up your save plus `scripts/.data`. Extract the ViceBnB runtime package into the game `bin` folder (`plugins/ViceBnBReader.asi`, `scripts/vicebnb.luau`, the two PNGs, and two `scripts/lib` files). Restart and open ViceBnB in the phone grid.
@@ -14,7 +16,7 @@ Use Up/Down, Enter and Backspace. Choose an eligible purchased home, list it at 
 
 ## Compatibility and safety
 
-The ASI reads Leonida Local RC6 v2 `scripts/.data/tc_estates.json` read-only and sends valid deeds (sites 13–25) through VISE events. ViceBnB maintains its own `scripts/.data/vicebnb.json`. Pending/uncertain payouts require manual review; do not retry. Pause and collect before selling. Close phone before character switch. No Leonida Local source file modifications or VISE SDK files are distributed. This is a **test build** with no independently verified broad compatibility.
+The ASI reads Leonida Local RC6 v2 `scripts/.data/tc_estates.json` read-only and sends valid deeds (sites 13–25) through VISE events. ViceBnB maintains its own `scripts/.data/vicebnb.json`. Pending/uncertain payouts require manual review; do not retry. Pause and collect before selling. Close phone before character switch. No Leonida Local source file modifications or VISE SDK files are distributed. This is a **working release** with no independently verified broad compatibility.
 
 ## Distribution
 

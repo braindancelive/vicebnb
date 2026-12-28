@@ -1,7 +1,7 @@
 # ViceBnB 0.3.0 Handset — Merged Package
 
 ## Overview
-This merged package combines the runtime, source, and repository metadata for ViceBnB 0.3.0 Handset, a standalone test build for Leonida Local RC6.
+This merged package combines the runtime, source, and repository metadata for ViceBnB 0.3.0 Handset, a standalone working release for Leonida Local RC6.
 
 ## Components
 
@@ -29,7 +29,7 @@ See `source/developer/BUILD.txt` for build instructions.
 ## Version
 - **Version:** 0.3.0
 - **Release Label:** 0.3 Handset
-- **Status:** Test build
+- **Status:** Released
 - **Platform:** Windows x64
 - **Game:** GTA VI
 - **Dependencies:**
@@ -43,4 +43,4 @@ See `source/developer/BUILD.txt` for build instructions.
 - Pause and collect before selling.
 - Close phone before character switch.
 - No Leonida Local source file modifications or VISE SDK files are distributed.
-- This is a **test build** with no independently verified broad compatibility.
+- This is a **working release** with no independently verified broad compatibility.

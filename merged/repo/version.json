@@ -2,7 +2,7 @@
   "name": "ViceBnB",
   "version": "0.3.0",
   "release_label": "0.3 Handset",
-  "status": "test build",
+  "status": "released",
   "platform": "Windows x64",
   "game": "GTA VI",
   "dependencies": [
@@ -21,5 +21,7 @@
   ],
   "entrypoint": "scripts/vicebnb.luau",
   "native_plugin": "plugins/ViceBnBReader.asi",
-  "notes": "Project metadata, not an Aviary-specific dependency manifest."
+  "notes": "Project metadata, not an Aviary-specific dependency manifest.",
+  "release_asset": "ViceBnB-v0.3.0-runtime.zip",
+  "sha256": "da5c18edba98e04e6c288f589634688ecc938f8108811a4aa9a9ef6ae95990f5"
 }

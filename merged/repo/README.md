@@ -14,7 +14,7 @@ Use Up/Down, Enter and Backspace. Choose an eligible purchased home, list it at 
 
 ## Compatibility and safety
 
-The ASI reads Leonida Local RC6 v2 `scripts/.data/tc_estates.json` read-only and sends valid deeds (sites 13–25) through VISE events. ViceBnB maintains its own `scripts/.data/vicebnb.json`. Pending/uncertain payouts require manual review; do not retry. Pause and collect before selling. Close phone before character switch. No Leonida Local source file modifications or VISE SDK files are distributed. This is a **test build** with no independently verified broad compatibility.
+The ASI reads Leonida Local RC6 v2 `scripts/.data/tc_estates.json` read-only and sends valid deeds (sites 13–25) through VISE events. ViceBnB maintains its own `scripts/.data/vicebnb.json`. Pending/uncertain payouts require manual review; do not retry. Pause and collect before selling. Close phone before character switch. No Leonida Local source file modifications or VISE SDK files are distributed. This is a **working release** with no independently verified broad compatibility.
 
 ## Distribution
 
