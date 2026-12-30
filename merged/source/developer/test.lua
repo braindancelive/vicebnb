@@ -1,13 +1,16 @@
+local key,pad
 local store,app,tick,event,open={},nil,nil,nil,false
 local money,owner,credits,fail,mission=100,-9,0,false,false
 package.preload.phone_app=function()return {create_app=function(a)
  app=a
- a.set_rows=function(self,rows)self.rows=rows end
+ a.set_rows=function(self,rows)self.rows=rows
+ for i,r in ipairs(rows) do if r.on_select then self.selected=i break end end end
+ a.activate_selected=function(self) self.rows[self.selected].on_select() end
  a.handle_input=function()end
  return a end} end
 package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
 package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
-vise={on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
+vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function(k)return k==pad end},on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
  events={on=function(_,f)event=f end},
  storage={get=function(k)return store[k]end,set=function(k,v)assert(k=="vicebnb1_13")store[k]=v return true end},
  gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
@@ -26,12 +29,33 @@ local function find(s)for _,row in ipairs(app.rows) do if row.label==s then retu
 local function hit(s)assert(find(s),s)()end
 local function home()open=true step()hit("10th Ave")end
 dofile("scripts/vicebnb.luau")
-step()home()hit("List this home")
+local function click(k,b)
+ key,pad=k,b
+ tick(.016)
+ key,pad=nil,nil
+end
+step()
+open=true tick(.016)
+click(1)
+assert(app.title=="ViceBnB")
+click(2)
+assert(app.title=="ViceBnB / Homes" and app.selected==1)
+click(nil,"B")
+assert(not app.visible)
+open=true tick(.016)
+click("BACKSPACE")
+assert(not app.visible)
+home()hit("List this home")
 local k="vicebnb1_13"
 local start=store[k]
 mission=true run(200) mission=false
 owner=7 run(200)home()assert(not find("Pause listing") and store[k]==start)
 owner=-9 home()run(250)home()
+hit("Collect $43")
+click(1)
+event(raw)
+click(2)
+assert(app.title=="ViceBnB" and credits==0)
 hit("Collect $43")hit("Collect $43")
 step("v2")assert(credits==0)
 run(3)home()hit("Collect $43")hit("Collect $43")step()

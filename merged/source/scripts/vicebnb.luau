@@ -1,4 +1,4 @@
--- ViceBnB 0.3 standalone. No imports from Leonida Local.
+-- ViceBnB 0.3.1 standalone. No imports from Leonida Local.
 local Phone=require("phone_app")
 local screen=require("vicebnb_screen")
 local helpers=require("vise_helpers")
@@ -74,13 +74,29 @@ function B.settle(nextRow,amount,k,prior)
 end
 local app,host,tile,pic,queue
 local root=true
+local lastHome
 local function back()
     queue=nil
-    if root then app.visible=false else host.portfolio() end
+    if root then app.visible=false return end
+    local review=app.title=="Review payment"
+    host.portfolio()
+    if lastHome then
+        for i,r in ipairs(app.rows) do
+            if r.label==lastHome and r.on_select then
+                app.selected=i
+                if review then app:activate_selected() end
+                break
+            end
+        end
+    end
 end
 app=Phone.create_app({id="vicebnb",title="ViceBnB",on_back=back,theme={accent={.4,.93,.82,1},header_bg={.08,.2,.29,1}}})
 local function page(opts,title)
-    if root and title=="ViceBnB" then app.photo=app.selected end
+    if root and title=="ViceBnB" then
+        app.photo=app.selected
+        local selected=app.rows[app.selected]
+        lastHome=selected and selected.label
+    end
     root=title=="ViceBnB / Homes"
     local rows={}
     for _,item in ipairs(opts) do
@@ -117,12 +133,18 @@ local function tick(dt)
     if why=="not_found" then tile=nil app.visible=false queue=nil return end
     if not phone.is_open() then app.visible=false queue=nil return end
     if event==tile then
+        lastHome=nil
         queue=nil
         if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check ViceBnBReader and RC6 save"},{"Back",back}},"ViceBnB / Homes") end
         return
     end
     if not app.visible then return end
-    if not screen.frame(app,dt) then return end
+    local ready=screen.frame(app,dt)
+    local input=vise.input
+    if input.just_pressed(0x02) or input.just_pressed("BACKSPACE") or input.pad_just_pressed("B") then
+        back()
+        return
+    end
     if queue then
         local q=queue
         q.ttl=q.ttl-dt
@@ -130,7 +152,12 @@ local function tick(dt)
         if revision>q.rev then queue=nil q.run() host.portfolio() end
         return
     end
-    app:handle_input()
+    if not ready then return end
+    if input.just_pressed(0x01) then
+        app:activate_selected()
+    else
+        app:handle_input()
+    end
 end
 local delay=0
 vise.on_tick(function(dt)

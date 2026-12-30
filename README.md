@@ -1,4 +1,8 @@
-# ViceBnB — v0.3.0 Handset
+# ViceBnB
+
+**Controls playtest 0.3.1** — In aVIary add https://github.com/braindancelive/vicebnb and enable test versions. Up and Down move the highlight. Left click or Enter selects the highlighted row. Right click or Backspace goes back and cancels pending confirmation. Gamepad D-pad and A/B remain available. In-game verification pending.
+
+## Stable v0.3.0 Handset
 
 GTA VI in-game phone app for hosting residences purchased through **Leonida Local**. **Leonida Local v1.0.0-rc.6 (RC6) is required**, along with a compatible VISE build providing `phone_app`, `vise_helpers`, and Luau events. Windows x64. Dependencies are not bundled.
 

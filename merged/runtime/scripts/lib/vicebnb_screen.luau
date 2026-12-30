@@ -51,7 +51,7 @@ local function draw(a)
         D.rect(35,y+pitch-4,w-70,2,line)
     end
     if #a.rows-from+1>count then D.rect(w-13,top+(first-from)*pitch*count/(#a.rows-from+1),6,pitch*count*count/(#a.rows-from+1),rose) end
-    text("Enter  Select     Backspace  Back",38,1015,27,gray,false,w-60)
+    text("Up/Down    LMB / Enter  Select    RMB / Backspace  Back",24,1015,20,gray,false,w-60)
 end
 local function model(h)
     if not h or not vise.native.handle_valid(h) then return end
@@ -129,6 +129,6 @@ function S.frame(a,dt)
     s.empty=0
     if not s.bound then assert(bind(h,s.id),"Cannot bind handset") s.bound=true end
     s.rows,s.sel=a.rows,a.selected
-    return false
+    return true
 end
 return S

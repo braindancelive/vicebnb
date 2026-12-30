@@ -1,0 +1,33 @@
+name: ViceBnB controls playtest
+on:
+  push:
+    branches: [main]
+    paths: ['merged/runtime/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check runtime against source and run mock tests
+        run: |
+          set -eu
+          diff -r merged/source/scripts merged/runtime/scripts
+          sudo apt-get update -qq
+          sudo apt-get install -y lua5.4
+          cd merged/source
+          lua5.4 developer/test.lua
+      - name: Package six runtime files and publish test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd merged/runtime
+          zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen}.luau
+          unzip -t ViceBnB-LARP.zip
+          tag="v0.3.1-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" ViceBnB-LARP.zip --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "Complete aVIary test build. Left click selects the highlighted row. Right click goes back. Keyboard and gamepad supported. Requires Leonida Local RC6 and VISE. In-game validation pending."
