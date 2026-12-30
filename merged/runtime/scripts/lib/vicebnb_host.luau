@@ -48,7 +48,7 @@ function M.new(env)
         if receipt.owner~=B.account then return nil,"Only the buyer can host" end
         if r and r.host~=receipt.owner then return nil,"Host record mismatch" end
         local c=cache[i]
-        if c and c.raw==raw then r=c.r end
+        if c and c.key==key(i) and c.raw==raw then r=c.r end
         return r or {host=B.account,listed=0,tier=2,seconds=0,nights=0,due=0,paid=0,seq=0},s,raw
     end
     local function advance(i)
@@ -58,7 +58,7 @@ function M.new(env)
         local payout=net(s,r.tier)
         if not night and (r.due+3*payout>math.min(1000000,2147483647-r.paid) or r.seq>=99999999) then return end
         local c=cache[i]
-        if not c or c.raw~=raw then c={raw=raw,r=r,age=0} cache[i]=c end
+        if not c or c.key~=key(i) or c.raw~=raw then c={key=key(i),raw=raw,r=r,age=0} cache[i]=c end
         c.age=c.age+1
         r.seconds=r.seconds+1
         local transition=r.seconds>=(night and 180 or 30*r.tier)
@@ -119,11 +119,12 @@ function M.new(env)
         local function row(a,b,c) table.insert(opts,{a,b,c}) end
         if not r then row(s,nil,"Hosting unavailable") else
             local listed,tier,due,host,seq,nights=r.listed,r.tier,r.due,r.host,r.seq,r.nights
+            local originalKey=key(i)
             local function change(op,value)
                 env.refresh()
                 B.ready()
                 local now,site,prior=load(i)
-                check(now and prior==raw and host==now.host and listed==now.listed and tier==now.tier
+                check(now and key(i)==originalKey and prior==raw and host==now.host and listed==now.listed and tier==now.tier
                     and seq==now.seq and nights==now.nights and due==now.due,"Listing changed. Reopen ViceBnB")
                 if op=="collect" then
                     check(due>0,"Already collected")

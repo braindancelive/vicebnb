@@ -27,6 +27,7 @@ static bool snapshot(char* json,char* output){
 }
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
+#include "homestead.hpp"
 #include <windows.h>
 #include "vise.h"
 static const vise_host_api_v1* host;
@@ -34,11 +35,32 @@ static vise_handle_t subscription;
 static wchar_t file[MAX_PATH];
 static char bytes[65537];
 static ULONGLONG nextRead;
+static std::wstring folder;
+static std::string root;
+static bool readHS(const wchar_t* name,std::string& value){
+ auto path=folder+name;
+ HANDLE f=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+ if(f==INVALID_HANDLE_VALUE)return false;
+ LARGE_INTEGER size{};DWORD n=0;
+ bool ok=GetFileSizeEx(f,&size)&&size.QuadPart>0&&size.QuadPart<=4194304;
+ if(ok){value.resize((size_t)size.QuadPart);ok=ReadFile(f,value.data(),(DWORD)value.size(),&n,nullptr)&&n==value.size();}
+ CloseHandle(f);return ok;
+}
+static void sendHS(){
+ if(root.empty())return;
+ std::string a,b,c,data;
+ if(!readHS(L"homestead-owned.tsv",a)||!readHS(L"homestead-ledger.tsv",b)||!readHS(L"homestead-owned.tsv",c)||a!=c||!hs::parse(a,b,root,data))
+    data="\"offline\"";
+ constexpr char event[]="vicebnb.homes.v1";
+ host->emit_event(host->ctx,{event,sizeof(event)-1},{data,(uint32_t)data.size()},0);
+}
 static void VISE_CALL update(void*,double){
     auto now=GetTickCount64();if(now<nextRead)return;nextRead=now+1000;
+    try { sendHS(); } catch (...) { return; }
     char data[1024]={};
     HANDLE f=CreateFileW(file,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
     bool ok=false;
+    if(f==INVALID_HANDLE_VALUE && GetLastError()==ERROR_FILE_NOT_FOUND){strcpy(data,"\"v2\"");ok=true;}
     if(f!=INVALID_HANDLE_VALUE){
         DWORD n=0;
         if(ReadFile(f,bytes,sizeof(bytes),&n,nullptr)&&n&&n<sizeof(bytes)){
@@ -55,8 +77,15 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* h,vise_plugin_info_v1* info){
     auto n=GetModuleFileNameW(nullptr,file,MAX_PATH);
     if(!n||n>=MAX_PATH-48)return VISE_ERR_NOT_SUPPORTED;
     auto slash=wcsrchr(file,L'\\');if(!slash)return VISE_ERR_NOT_SUPPORTED;
+    std::wstring dir(file,slash-file);
+    if(dir.size()>4 && !_wcsicmp(dir.c_str()+dir.size()-4,L"\\bin")){
+        folder=dir.substr(0,dir.size()-4)+L"\\data";
+        char path[MAX_PATH*4];
+        if(WideCharToMultiByte(CP_UTF8,0,folder.c_str(),-1,path,sizeof(path),nullptr,nullptr))root=path;
+        folder+=L"\\";
+    }
     wcscpy(slash+1,L"scripts\\.data\\tc_estates.json");
-    *info={sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,{"ViceBnBReader",13},{"0.2.0",5},{"braindancelive",14}};
+    *info={sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,{"ViceBnBReader",13},{"0.4.0",5},{"braindancelive",14}};
     host=h;nextRead=0;return h->register_tick(h->ctx,update,nullptr,&subscription);
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* h){

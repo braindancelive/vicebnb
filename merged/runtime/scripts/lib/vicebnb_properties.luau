@@ -25,7 +25,7 @@ function M.new()
                 if not sites[id] or type(r)~="table" or type(r.owner)~="number" or r.owner%1~=0
                     or r.owner==0 or r.owner==-1 or r.owner< -2147483648 or r.owner>2147483647
                     or type(r.price)~="number" or r.price%1~=0 or r.price<1 or r.price>10000000 then return false end
-                copy[id]={owner=r.owner,price=r.price}
+                copy[id]={owner=r.owner,price=r.price,stamp=r.stamp}
             end
             src.rows=copy
             src.age=0
@@ -40,7 +40,11 @@ function M.new()
         for _,s in pairs(sources) do if s.rows and s.age<2.5 then return true end end
         return false
     end
-    function api.key(i) return keys[i].key end
+    function api.key(i)
+        local k=keys[i]
+        local r=k.src.rows and k.src.rows[i]
+        return r and r.stamp and (k.key.."_"..r.stamp) or k.key
+    end
     function api.site(i)
         local s=keys[i] and keys[i].src
         local r=s and s.age<2.5 and s.rows and s.rows[i]

@@ -1,5 +1,5 @@
 package.preload.vicebnb_properties=function()return dofile("scripts/lib/vicebnb_properties.luau")end
-local key,pad
+local key,pad,hsEvent
 local store,app,tick,event,open={},nil,nil,nil,false
 local money,owner,credits,fail,mission=100,-9,0,false,false
 package.preload.phone_app=function()return {create_app=function(a)
@@ -12,8 +12,8 @@ package.preload.phone_app=function()return {create_app=function(a)
 package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
 package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
 vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function(k)return k==pad end},on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
- events={on=function(_,f)event=f end},
- storage={get=function(k)return store[k]end,set=function(k,v)assert(k=="vicebnb1_13")store[k]=v return true end},
+ events={on=function(name,f)if name=="vicebnb.homes.v1" then hsEvent=f else event=f end end},
+ storage={get=function(k)return store[k]end,set=function(k,v)assert(k=="vicebnb1_13" or k:match("^vicebnb1_homestead_%d+_123$"))store[k]=v return true end},
  gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
  app_poll=function()if open then open=false return 4 end end}},
  native={call=function(k,s,p,d)
@@ -65,6 +65,25 @@ home()assert(not find("Collect $43"))
 run(185)home()hit("Collect $43")hit("Collect $43")fail=true step()
 assert(store[k]:match("^pending|") and credits==2)
 run(200)home()assert(not find("Collect $43") and credits==2)
+fail=false
+local receipt="hs1;91385dcd,-1073741822,18000,123;4c4e5260,-1073741822,12000,124"
+local function grayson()
+ hsEvent(receipt) open=true step()
+ assert(not find("10th Ave Apartment"))
+ hit("Grayson Trailer")
+end
+grayson() assert(not find("List this home"))
+owner=-1073741822
+grayson() hit("List this home")
+for i=1,245 do hsEvent(receipt) step() end
+grayson() hit("Collect $77") hit("Collect $77")
+step() assert(credits==2)
+hsEvent("hs1") step() assert(credits==2)
+run(3)
+grayson() hit("Collect $77") hit("Collect $77")
+hsEvent(receipt) step() assert(credits==3)
+grayson() assert(not find("Collect $77"))
+print("PASS Grayson: buyer, overlap, stale and missing purchase, single payout")
 verifyScreen(app)
 print("PASS")
 local homes=require("vicebnb_properties").new()

@@ -1,13 +1,35 @@
-name: ViceBnB controls playtest
+name: ViceBnB Homestead playtest
 on:
   push:
     branches: [main]
-    paths: ['merged/runtime/**', '.github/workflows/release.yml']
+    paths: ['merged/runtime/**', 'merged/source/**', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
+  reader:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/letilav0/VISE/e447e6cd609ea392f3ad6ba88ffd07c0f780cb84/sdk/include/vise.h -OutFile vise.h
+          if ((Get-FileHash vise.h).Hash -ne '2e55ba883d8ea95cc8ccb2de00bceea0db4dbb37f5f3de62c0422af3af6d4cb7') { throw 'Unexpected SDK' }
+      - shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cl /nologo /std:c++20 /EHsc /O2 /MT /LD /I. merged\source\developer\reader.cpp /link /OUT:ViceBnBReader.asi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reader
+          path: ViceBnBReader.asi
+          if-no-files-found: error
   package:
+    needs: reader
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +43,16 @@ jobs:
           sudo apt-get install -y lua5.4
           cd merged/source
           lua5.4 developer/test.lua
-      - name: Package six runtime files and publish test
+          lua5.4 developer/test_homestead.lua
+          for test in test test_hs; do
+            g++ -std=c++17 "developer/$test.cpp" -o "/tmp/$test"
+            "/tmp/$test"
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: reader
+          path: merged/runtime/plugins
+      - name: Package seven runtime files and publish test
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -29,5 +60,5 @@ jobs:
           cd merged/runtime
           zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties}.luau
           unzip -t ViceBnB-LARP.zip
-          tag="v0.3.1-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" ViceBnB-LARP.zip --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "Complete aVIary test build. Left click selects the highlighted row. Right click goes back. Keyboard and gamepad supported. Requires Leonida Local RC6 and VISE. In-game validation pending."
+          tag="v0.4.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" ViceBnB-LARP.zip --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "Homestead 0.5.8 and Leonida Local RC6 support. Requires VISE and at least one supported provider. Install the entire ZIP via aVIary test versions. Check Grayson Trailer with the buyer first. In-game verification pending."

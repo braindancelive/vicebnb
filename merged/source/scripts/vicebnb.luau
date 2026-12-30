@@ -1,4 +1,4 @@
--- ViceBnB 0.3.1 standalone. No imports from Leonida Local.
+-- ViceBnB 0.4.0 standalone. No imports from Leonida Local.
 local Phone=require("phone_app")
 local screen=require("vicebnb_screen")
 local helpers=require("vise_helpers")
@@ -25,8 +25,66 @@ end
 local sites={}
 for i,name in ipairs(names) do sites[i+12]=name end
 local accept=homes.register("ll",sites)
-vise.events.on("vicebnb.deeds.v1",function(raw) accept(snapshot(raw)) end)
-local synced,site=homes.synced,homes.site
+local catalog={
+    ["4c4e5260"]={label="10th Ave Apartment",ll=13},
+    ["fdbe4eb2"]={label="9th Ave House",ll=14},
+    ["7dbeff7e"]={label="Capri Mansion",ll=15},
+    ["d320f240"]={label="Star Island Mansion",ll=16},
+    ["b577b050"]={label="Leaf Links Mansion",ll=17},
+    ["73d16432"]={label="Belville House",ll=18},
+    ["a3291a6f"]={label="Lake Bonner House",ll=19},
+    ["0ce641d5"]={label="Salton House",ll=20},
+    ["d12694f8"]={label="Hamlet Cottage",ll=21},
+    ["7260b9a4"]={label="Lake Tallaloko Cabin",ll=22},
+    ["3bd46e8b"]={label="Watson Lake House",ll=23},
+    ["bf423ee1"]={label="Kelly County House",ll=24},
+    ["28f9b969"]={label="Southside House",ll=25},
+    ["7778f46e"]={label="Vespucci Mansion",ll=nil},
+    ["5cdf19a0"]={label="Peacock Bay Houseboat",ll=nil},
+    ["41b30a9c"]={label="Waning Sands Trailer",ll=nil},
+    ["255caea2"]={label="Ocean Beach Condo",ll=nil},
+    ["d59b8dd5"]={label="Capri House",ll=nil},
+    ["91385dcd"]={label="Grayson Trailer",ll=nil},
+    ["7b9a700e"]={label="Stilt House",ll=nil},
+    ["ed2a5a17"]={label="Capri Bungalow",ll=nil},
+    ["ddd750ea"]={label="Swamp Cabin",ll=nil},
+    ["44343283"]={label="Pegassi Penthouse",ll=nil},
+    ["abaa5c67"]={label="Y Hotel",ll=nil},
+    ["a672b0b2"]={label="Kelly County Bungalow",ll=nil},
+    ["c62a382d"]={label="Key Lento Cottage",ll=nil},
+}
+local hsNames,alias={},{}
+for key,entry in pairs(catalog) do
+    local id=tonumber(key,16)
+    hsNames[id]=entry.label
+    alias[id]=entry.ll
+end
+local acceptHS=homes.register("homestead",hsNames)
+local llState
+vise.events.on("vicebnb.homes.v1",function(raw)
+    if type(raw)~="string" or raw:sub(1,3)~="hs1" then acceptHS(nil) return end
+    local rows,checkRaw={},"hs1"
+    for row in raw:gmatch(";([^;]+)") do
+        local k,o,c,t=row:match("^(%x+),(%-?%d+),(%d+),(%d+)$")
+        if not k or #k~=8 or #t>10 then acceptHS(nil) return end
+        local id=tonumber(k,16)
+        if catalog[k] then
+            if rows[id] then acceptHS(nil) return end
+            rows[id]={owner=tonumber(o),price=tonumber(c),stamp=t}
+        end
+        checkRaw=checkRaw..";"..row
+    end
+    acceptHS(raw==checkRaw and rows or nil)
+end)
+vise.events.on("vicebnb.deeds.v1",function(raw)
+    llState=snapshot(raw)
+    accept(llState)
+end)
+local synced=homes.synced
+local function site(i)
+    if alias[i] and (not llState or llState[alias[i]]) then return end
+    return homes.site(i)
+end
 local function say(msg)
     vise.log("ViceBnB | "..tostring(msg))
     pcall(ui.notice,"tip","",tostring(msg),nil,4)
@@ -107,7 +165,7 @@ end
 local function ask(label,fn,name,i)
     page({{name,nil,"Collect to shared wallet"},{label,function()
         local _,_,receipt,rev=site(i)
-        if not queue and receipt then queue={run=fn,rev=rev,ttl=2.5,id=i,owner=receipt.owner,price=receipt.price} end
+        if not queue and receipt then queue={run=fn,rev=rev,ttl=2.5,id=i,key=homes.key(i),owner=receipt.owner,price=receipt.price} end
     end},{"Cancel",back}},"Review payment")
 end
 host=require("vicebnb_host").new({ids=homes.ids,key=homes.key,bank=B,check=check,cash=cash,say=say,ask=ask,refresh=refresh,
@@ -131,7 +189,7 @@ local function tick(dt)
     if event==tile then
         lastHome=nil
         queue=nil
-        if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check ViceBnBReader and RC6 save"},{"Back",back}},"ViceBnB / Homes") end
+        if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check ViceBnBReader and deeds"},{"Back",back}},"ViceBnB / Homes") end
         return
     end
     if not app.visible then return end
@@ -146,7 +204,7 @@ local function tick(dt)
         q.ttl=q.ttl-dt
         if q.ttl<=0 or not synced() then queue=nil error("Deeds offline",0) end
         local _,_,receipt,revision=site(q.id)
-        if not receipt or receipt.owner~=q.owner or receipt.price~=q.price then queue=nil error("Property changed",0) end
+        if not receipt or homes.key(q.id)~=q.key or receipt.owner~=q.owner or receipt.price~=q.price then queue=nil error("Property changed",0) end
         if revision>q.rev then queue=nil q.run() host.portfolio() end
         return
     end
