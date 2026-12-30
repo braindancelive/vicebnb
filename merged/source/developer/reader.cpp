@@ -52,7 +52,7 @@ static void sendHS(){
  if(!readHS(L"homestead-owned.tsv",a)||!readHS(L"homestead-ledger.tsv",b)||!readHS(L"homestead-owned.tsv",c)||a!=c||!hs::parse(a,b,root,data))
     data="\"offline\"";
  constexpr char event[]="vicebnb.homes.v1";
- host->emit_event(host->ctx,{event,sizeof(event)-1},{data,(uint32_t)data.size()},0);
+ host->emit_event(host->ctx,{event,sizeof(event)-1},{data.c_str(),data.size()},0);
 }
 static void VISE_CALL update(void*,double){
     auto now=GetTickCount64();if(now<nextRead)return;nextRead=now+1000;

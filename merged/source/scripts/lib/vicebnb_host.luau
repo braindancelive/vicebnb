@@ -107,7 +107,7 @@ function M.new(env)
                 table.insert(opts,{s[1],function() api.open(id) end,r and (status(r).." / "..cash(r.due)) or reason})
             end
         end
-        if #opts==0 then table.insert(opts,{"No hosting deeds",nil,"Buy an eligible home in Leonida Local"}) end
+        if #opts==0 then table.insert(opts,{"No hosting deeds",nil,"Buy a Homestead or Leonida Local home"}) end
         table.insert(opts,{"Back",function() end})
         env.page(opts,"ViceBnB / Homes")
     end
