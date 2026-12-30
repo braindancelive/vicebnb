@@ -7,7 +7,7 @@ local ui=vise.gameui
 local phone=ui.phone
 local db=vise.storage
 local B={}
-local deeds,age,revision=nil,10,0
+local homes=require("vicebnb_properties").new()
 local names={"10th Ave","9th Ave","Capri","Star Island","Leaf Links","Belville","Lake Bonner","Salton","Hamlet","Lake Tallaloko","Watson Lake","Kelly County","Southside"}
 local function snapshot(raw)
     if type(raw)~="string" or raw:sub(1,2)~="v2" then return nil end
@@ -22,16 +22,11 @@ local function snapshot(raw)
     end
     if rebuilt==raw then return result end
 end
-vise.events.on("vicebnb.deeds.v1",function(raw)
-    deeds=snapshot(raw)
-    age=0
-    revision=revision+1
-end)
-local function synced() return deeds~=nil and age<2.5 end
-local function site(i)
-    local r=synced() and deeds[i]
-    if r then return {[1]=names[i-12],[5]=r.price,roomPoint=true},true,r end
-end
+local sites={}
+for i,name in ipairs(names) do sites[i+12]=name end
+local accept=homes.register("ll",sites)
+vise.events.on("vicebnb.deeds.v1",function(raw) accept(snapshot(raw)) end)
+local synced,site=homes.synced,homes.site
 local function say(msg)
     vise.log("ViceBnB | "..tostring(msg))
     pcall(ui.notice,"tip","",tostring(msg),nil,4)
@@ -57,10 +52,10 @@ function B.ready()
     check(id==B.account and b==balance and type(b)=="number" and b>=0 and b%1==0,"Account changed")
 end
 function B.write(k,v) return db.set(k,v)==true and db.get(k)==v end
-function B.settle(nextRow,amount,k,prior)
+function B.settle(nextRow,amount,k,prior,i)
     B.ready()
-    local i=tonumber(k:match("^vicebnb1_(%d+)$"))
-    local r=deeds[i]
+    check(homes.key(i)==k,"Invalid property")
+    local _,_,r=site(i)
     check(r and r.owner==B.account and db.get(k)==prior,"Deed changed")
     local after=balance+amount
     check(amount>0 and amount%1==0 and after<=2147483647,"Bank limit")
@@ -109,17 +104,18 @@ local function page(opts,title)
     app:set_rows(rows)
     app.visible=true
 end
-local function ask(label,fn,name)
+local function ask(label,fn,name,i)
     page({{name,nil,"Collect to shared wallet"},{label,function()
-        if not queue then queue={run=fn,rev=revision,ttl=2.5} end
+        local _,_,receipt,rev=site(i)
+        if not queue and receipt then queue={run=fn,rev=rev,ttl=2.5,id=i,owner=receipt.owner,price=receipt.price} end
     end},{"Cancel",back}},"Review payment")
 end
-host=require("vicebnb_host").new({bank=B,check=check,cash=cash,say=say,ask=ask,refresh=refresh,
+host=require("vicebnb_host").new({ids=homes.ids,key=homes.key,bank=B,check=check,cash=cash,say=say,ask=ask,refresh=refresh,
     idle=function()return not app.visible end,balance=function()return balance end,site=site,synced=synced,page=page})
 local retry=0
 local function tick(dt)
     dt=math.min(.25,math.max(0,dt))
-    age=age+dt
+    homes.tick(dt)
     if synced() then host.tick(dt) end
     if not tile then
         retry=retry-dt
@@ -149,6 +145,8 @@ local function tick(dt)
         local q=queue
         q.ttl=q.ttl-dt
         if q.ttl<=0 or not synced() then queue=nil error("Deeds offline",0) end
+        local _,_,receipt,revision=site(q.id)
+        if not receipt or receipt.owner~=q.owner or receipt.price~=q.price then queue=nil error("Property changed",0) end
         if revision>q.rev then queue=nil q.run() host.portfolio() end
         return
     end

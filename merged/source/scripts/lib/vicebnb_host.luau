@@ -1,7 +1,7 @@
 -- ViceBnB 0.2 for Leonida Local RC6. All currency amounts are whole dollars.
 local M={}
 local tiers={"Value","Standard","Premium"}
-local function key(i) return "vicebnb1_"..i end
+
 local function pack(r)
     return table.concat({"b1",r.host,r.listed,r.tier,r.seconds,r.nights,r.due,r.paid,r.seq},",")
 end
@@ -22,11 +22,11 @@ end
 local function price(s,t) return math.max(1,math.floor(s[5]*({3,5,8})[t]/1000)) end
 local function net(s,t) return math.floor(price(s,t)*.85+.5) end
 function M.new(env)
+    local key=env.key
     local B,check,cash=env.bank,env.check,env.cash
     local api,cache={},{}
     local function read(i) return vise.storage.get(key(i)) end
     function api.eligible(i)
-        if i<13 or i>25 then return false end
         local s,home=env.site(i)
         return s and s.roomPoint and home~=nil
     end
@@ -78,7 +78,7 @@ function M.new(env)
     local function step()
         if env.idle() and (not B.account or not env.synced() or B.owner()~=B.account or select(2,B.quote())~=env.balance()) then env.refresh() end
         if not env.synced() or not B.account or not pcall(B.ready) then return end
-        for i=13,25 do
+        for _,i in ipairs(env.ids) do
             if api.eligible(i) then
                 local ok,msg=pcall(advance,i)
                 if not ok then cache[i]=nil if not warned then warned=true vise.log("ViceBnB "..tostring(msg)) end end
@@ -99,7 +99,7 @@ function M.new(env)
     local function portfolio()
         env.refresh()
         local opts={}
-        for i=13,25 do
+        for _,i in ipairs(env.ids) do
             if api.eligible(i) then
                 local id=i
                 local r,reason=load(i)
@@ -130,7 +130,7 @@ function M.new(env)
                     now.paid=now.paid+due
                     now.due=0
                     cache[i]=nil
-                    B.settle(pack(now),due,key(i),prior,"ViceBnB / "..site[1])
+                    B.settle(pack(now),due,key(i),prior,i)
                     env.refresh()
                     env.say("ViceBnB paid "..cash(due)..". Save your game.")
                     return
@@ -156,7 +156,7 @@ function M.new(env)
                 end
             else row("Stay #"..seq,nil,(180-r.seconds).."s to next night") end
             row("Collect "..cash(due),due>0 and function()
-                env.ask("Collect "..cash(due),function() change("collect") end,s[1],due)
+                env.ask("Collect "..cash(due),function() change("collect") end,s[1],i)
             end or nil,"Collected "..cash(r.paid).." / 15% fee")
         end
         row("Portfolio",portfolio,"All owned residences")

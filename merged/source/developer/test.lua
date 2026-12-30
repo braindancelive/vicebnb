@@ -1,3 +1,4 @@
+package.preload.vicebnb_properties=function()return dofile("scripts/lib/vicebnb_properties.luau")end
 local key,pad
 local store,app,tick,event,open={},nil,nil,nil,false
 local money,owner,credits,fail,mission=100,-9,0,false,false
@@ -66,3 +67,20 @@ assert(store[k]:match("^pending|") and credits==2)
 run(200)home()assert(not find("Collect $43") and credits==2)
 verifyScreen(app)
 print("PASS")
+local homes=require("vicebnb_properties").new()
+local ll=homes.register("ll",{[13]="House"})
+local hs=homes.register("homestead",{[101]="Example"})
+local row={owner=-9,price=10000}
+assert(ll({[13]=row}) and hs({[101]=row}))
+assert(homes.key(13)=="vicebnb1_13" and homes.key(101)=="vicebnb1_homestead_101")
+assert(not pcall(homes.register,"duplicate",{[13]="Bad"}))
+local _,_,_,rev=homes.site(101)
+assert(ll({[13]=row}) and select(4,homes.site(101))==rev)
+homes.tick(2)
+assert(ll({[13]=row}))
+homes.tick(.6)
+assert(homes.synced() and homes.site(13) and not homes.site(101))
+assert(not hs({[13]=row}) and not hs({[101]={owner=0,price=1}}))
+assert(hs({[101]=row}) and hs({}) and not homes.site(101))
+assert(not ll(nil) and not homes.site(13))
+print("PASS independent snapshots, stable keys, invalid deeds, expiration and sale")

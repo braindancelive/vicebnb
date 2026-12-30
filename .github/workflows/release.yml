@@ -27,7 +27,7 @@ jobs:
         run: |
           set -eu
           cd merged/runtime
-          zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen}.luau
+          zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties}.luau
           unzip -t ViceBnB-LARP.zip
           tag="v0.3.1-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
           gh release create "$tag" ViceBnB-LARP.zip --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "Complete aVIary test build. Left click selects the highlighted row. Right click goes back. Keyboard and gamepad supported. Requires Leonida Local RC6 and VISE. In-game validation pending."
