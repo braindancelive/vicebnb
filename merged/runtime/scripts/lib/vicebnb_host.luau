@@ -39,6 +39,8 @@ function M.new(env)
         return nextRaw
     end
     local function load(i)
+        local reason=env.blocked and env.blocked(i)
+        if reason then return nil,reason end
         local s,_,receipt=env.site(i)
         local raw=read(i)
         local r=decode(raw)
@@ -104,9 +106,10 @@ function M.new(env)
                 local id=i
                 local r,reason=load(i)
                 local s=env.site(i)
-                table.insert(opts,{s[1],function() api.open(id) end,r and (status(r).." / "..cash(r.due)) or reason})
+                table.insert(opts,{s[1],function() api.open(id) end,r and (status(r).." / "..cash(r.due)..(env.source and env.source(i) or "")) or reason})
             end
         end
+        if env.external then env.external(opts) end
         if #opts==0 then table.insert(opts,{"No hosting deeds",nil,"Buy a Homestead or Leonida Local home"}) end
         table.insert(opts,{"Back",function() end})
         env.page(opts,"ViceBnB / Homes")

@@ -25,9 +25,10 @@ static bool snapshot(char* json,char* output){
     }
     strcat(output,"\"");return true;
 }
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(BNB_SYNC)
 #define WIN32_LEAN_AND_MEAN
 #include "homestead.hpp"
+#include "bridge_io.hpp"
 #include <windows.h>
 #include "vise.h"
 static const vise_host_api_v1* host;
@@ -46,6 +47,17 @@ static bool readHS(const wchar_t* name,std::string& value){
  if(ok){value.resize((size_t)size.QuadPart);ok=ReadFile(f,value.data(),(DWORD)value.size(),&n,nullptr)&&n==value.size();}
  CloseHandle(f);return ok;
 }
+static void sendVL(){
+ std::string data="\"offline\"";
+ try{
+  bool installed=false;
+  std::vector<bridge::Home> homes;
+  if(bridge::living(std::filesystem::path(file).parent_path().parent_path().parent_path(),homes,installed))
+    data=installed?bridge::payload(homes):"\"absent\"";
+ }catch(...){}
+ constexpr char event[]="vicebnb.living.v1";
+ host->emit_event(host->ctx,{event,sizeof(event)-1},{data.c_str(),data.size()},0);
+}
 static void sendHS(){
  if(root.empty())return;
  std::string a,b,c,data;
@@ -56,6 +68,7 @@ static void sendHS(){
 }
 static void VISE_CALL update(void*,double){
     auto now=GetTickCount64();if(now<nextRead)return;nextRead=now+1000;
+    sendVL();
     try { sendHS(); } catch (...) { return; }
     char data[1024]={};
     HANDLE f=CreateFileW(file,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -85,7 +98,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* h,vise_plugin_info_v1* info){
         folder+=L"\\";
     }
     wcscpy(slash+1,L"scripts\\.data\\tc_estates.json");
-    *info={sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,{"ViceBnBReader",13},{"0.4.0",5},{"braindancelive",14}};
+    *info={sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,{"ViceBnBReader",13},{"0.5.0",5},{"braindancelive",14}};
     host=h;nextRead=0;return h->register_tick(h->ctx,update,nullptr,&subscription);
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* h){

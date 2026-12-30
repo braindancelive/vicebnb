@@ -1,4 +1,4 @@
-name: ViceBnB Homestead playtest
+name: ViceBnB Property bridge playtest
 on:
   push:
     branches: [main]
@@ -22,11 +22,14 @@ jobs:
       - shell: cmd
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
-          cl /nologo /std:c++20 /EHsc /O2 /MT /LD /I. merged\source\developer\reader.cpp /link /OUT:ViceBnBReader.asi
+          cl /nologo /std:c++20 /EHsc /O2 /MT /LD /I. merged\source\developer\reader.cpp /link /OUT:ViceBnBReader.asi || exit /b 1
+          cl /nologo /std:c++20 /EHsc /O2 /MT merged\source\developer\sync.cpp /Fe:ViceBnBSync.exe
       - uses: actions/upload-artifact@v4
         with:
           name: reader
-          path: ViceBnBReader.asi
+          path: |
+            ViceBnBReader.asi
+            ViceBnBSync.exe
           if-no-files-found: error
   package:
     needs: reader
@@ -44,7 +47,7 @@ jobs:
           cd merged/source
           lua5.4 developer/test.lua
           lua5.4 developer/test_homestead.lua
-          for test in test test_hs; do
+          for test in test test_hs test_bridge; do
             g++ -std=c++17 "developer/$test.cpp" -o "/tmp/$test"
             "/tmp/$test"
           done
@@ -60,5 +63,5 @@ jobs:
           cd merged/runtime
           zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties}.luau
           unzip -t ViceBnB-LARP.zip
-          tag="v0.4.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" ViceBnB-LARP.zip --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "Homestead 0.5.8 and Leonida Local RC6 support. Requires VISE and at least one supported provider. Install the entire ZIP via aVIary test versions. Check Grayson Trailer with the buyer first. In-game verification pending."
+          tag="v0.5.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "aVIary test build. Install ViceBnB-LARP.zip. Optional standalone ViceBnBSync.exe for Homestead offers only. Close the game and drag your LARP folder onto the EXE to preview. Review the README before applying. In-game verification pending."

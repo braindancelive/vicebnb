@@ -1,4 +1,4 @@
--- ViceBnB 0.4.0 standalone. No imports from Leonida Local.
+-- ViceBnB 0.5.0 standalone. No imports from Leonida Local.
 local Phone=require("phone_app")
 local screen=require("vicebnb_screen")
 local helpers=require("vise_helpers")
@@ -80,7 +80,47 @@ vise.events.on("vicebnb.deeds.v1",function(raw)
     llState=snapshot(raw)
     accept(llState)
 end)
-local synced=homes.synced
+local vl,vlAge,vlBad={},0,true
+vise.events.on("vicebnb.living.v1",function(raw)
+    vlAge=0
+    vlBad=true
+    if raw=="absent" then vl={} vlBad=false return end
+    if type(raw)~="string" or raw:sub(1,3)~="vl1" then return end
+    local nextRows,checkRaw={},"vl1"
+    for row in raw:gmatch(";([^;]+)") do
+        local key,rented,label=row:match("^(%x*),([01]),([^,;]+)$")
+        if not key or (key~="" and not catalog[key]) then return end
+        local entry=catalog[key]
+        table.insert(nextRows,{id=entry and tonumber(key,16),ll=entry and entry.ll,label=label,rented=rented=="1"})
+        checkRaw=checkRaw..";"..row
+    end
+    if raw~=checkRaw then return end
+    vl=nextRows vlBad=false
+end)
+local function synced() return homes.synced() or (#vl>0 and not vlBad) end
+local function blocked(i)
+    if vlBad or vlAge>=2.5 then return "Checking Vice Living" end
+    for _,v in ipairs(vl) do
+        if (v.id==i or v.ll==i) and v.rented then return "Rented via Vice Living" end
+    end
+end
+local function source(i)
+    for _,v in ipairs(vl) do
+        if v.id==i or v.ll==i then return " + VL" end
+    end
+    return ""
+end
+local function external(opts)
+    if vlBad or vlAge>=2.5 then
+        table.insert(opts,{"Checking Vice Living",nil,"Hosting paused"})
+        return
+    end
+    for _,v in ipairs(vl) do
+        if not v.id or not (homes.site(v.id) or (v.ll and homes.site(v.ll))) then
+            table.insert(opts,{v.label,nil,v.rented and "Rented via Vice Living" or "Owned via Vice Living"})
+        end
+    end
+end
 local function site(i)
     if alias[i] and (not llState or llState[alias[i]]) then return end
     return homes.site(i)
@@ -112,7 +152,7 @@ end
 function B.write(k,v) return db.set(k,v)==true and db.get(k)==v end
 function B.settle(nextRow,amount,k,prior,i)
     B.ready()
-    check(homes.key(i)==k,"Invalid property")
+    check(not blocked(i) and homes.key(i)==k,"Invalid property")
     local _,_,r=site(i)
     check(r and r.owner==B.account and db.get(k)==prior,"Deed changed")
     local after=balance+amount
@@ -169,10 +209,11 @@ local function ask(label,fn,name,i)
     end},{"Cancel",back}},"Review payment")
 end
 host=require("vicebnb_host").new({ids=homes.ids,key=homes.key,bank=B,check=check,cash=cash,say=say,ask=ask,refresh=refresh,
-    idle=function()return not app.visible end,balance=function()return balance end,site=site,synced=synced,page=page})
+    blocked=blocked,external=external,source=source,idle=function()return not app.visible end,balance=function()return balance end,site=site,synced=synced,page=page})
 local retry=0
 local function tick(dt)
     dt=math.min(.25,math.max(0,dt))
+    vlAge=vlAge+dt
     homes.tick(dt)
     if synced() then host.tick(dt) end
     if not tile then

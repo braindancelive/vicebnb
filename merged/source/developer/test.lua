@@ -1,5 +1,6 @@
 package.preload.vicebnb_properties=function()return dofile("scripts/lib/vicebnb_properties.luau")end
-local key,pad,hsEvent
+local key,pad,hsEvent,vlEvent,vlRaw
+vlRaw="absent"
 local store,app,tick,event,open={},nil,nil,nil,false
 local money,owner,credits,fail,mission=100,-9,0,false,false
 package.preload.phone_app=function()return {create_app=function(a)
@@ -12,7 +13,7 @@ package.preload.phone_app=function()return {create_app=function(a)
 package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
 package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
 vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function(k)return k==pad end},on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
- events={on=function(name,f)if name=="vicebnb.homes.v1" then hsEvent=f else event=f end end},
+ events={on=function(name,f)if name=="vicebnb.homes.v1" then hsEvent=f elseif name=="vicebnb.living.v1" then vlEvent=f else event=f end end},
  storage={get=function(k)return store[k]end,set=function(k,v)assert(k=="vicebnb1_13" or k:match("^vicebnb1_homestead_%d+_123$"))store[k]=v return true end},
  gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
  app_poll=function()if open then open=false return 4 end end}},
@@ -24,7 +25,7 @@ vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function
  return mission end}}
 dofile("developer/fixture.lua")
 local raw="v2;13,-9,10000"
-local function step(str)event(str or raw)for i=1,4 do tick(.25)end end
+local function step(str)vlEvent(vlRaw) event(str or raw)for i=1,4 do tick(.25)end end
 local function run(n) for i=1,n do step()end end
 local function find(s)for _,row in ipairs(app.rows) do if row.label==s then return row.on_select end end end
 local function hit(s)assert(find(s),s)()end
@@ -83,6 +84,14 @@ run(3)
 grayson() hit("Collect $77") hit("Collect $77")
 hsEvent(receipt) step() assert(credits==3)
 grayson() assert(not find("Collect $77"))
+vlRaw="vl1;91385dcd,1,Grayson;d320f240,0,Island;,1,Unmapped"
+local saved=store["vicebnb1_homestead_"..tonumber("91385dcd",16).."_123"]
+assert(saved)
+for i=1,250 do hsEvent(receipt) step() end
+assert(saved==store["vicebnb1_homestead_"..tonumber("91385dcd",16).."_123"])
+grayson() assert(not find("List this home") and not find("Collect $77"))
+vlRaw="vl1;91385dcd,0,Grayson"
+grayson() assert(find("Pause listing"))
 print("PASS Grayson: buyer, overlap, stale and missing purchase, single payout")
 verifyScreen(app)
 print("PASS")
