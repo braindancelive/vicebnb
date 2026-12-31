@@ -1,4 +1,4 @@
--- ViceBnB 0.6.0 standalone. No imports from Leonida Local.
+-- ViceBnB 0.7.0 standalone. No imports from Leonida Local.
 local Phone=require("phone_app")
 local screen=require("vicebnb_screen")
 local helpers=require("vise_helpers")
@@ -191,7 +191,7 @@ local function back()
     guest.cancel()
     local t=app.title
     if t=="Explore" then app.visible=false return end
-    if t=="Booking" or t=="Review stay" then guest.rent() return end
+    if t=="Select area" or t=="Booking" or t=="Review stay" then guest.rent() return end
     if t=="Check out" then guest.stays() return end
     if t=="My stays" or t=="Rent" or root then menu() return end
     local review=app.title=="Review payment"

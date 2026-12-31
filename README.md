@@ -1,5 +1,20 @@
 # ViceBnB
 
+Vicebnb is here. Make passive income from your owned properties or find a great home to spend some time in. Supports multiple real estate mods.
+
+## 0.7.0 • Stable
+
+Install **ViceBnB-LARP.zip** through aVIary with VISE. Update the scripts and reader together. Existing bookings keep their property IDs and rates.
+
+- **Rent** covers all 179 residences in the [VI Interiors catalogue](https://github.com/CrumbleCode/vi-interiors-win/blob/v0.7.1-win.13/windows/catalogue/interiors.csv). Requires VI Interiors API 4+. The base mod provides 32 homes and 147 More Homes adds the rest. Only installed matches appear. Locked or occupied homes cannot be booked.
+- **Area** lists counts by compass region or within 2 km. Regions use a map grid cut at X −4000 and −1600, Y −2500 and 2500. Sort by straight-line distance, name or price in either price direction. Toggle available homes only. Refresh after travelling.
+- **My stays** provides directions and checkout. Each character can book one stay for two real hours including offline time. Payment uses the shared wallet. No early refunds. Privacy applies on the next visit. No changes to locks, sleep, saves or storage.
+- **Host** lets both protagonists manage eligible Leonida Local and Homestead properties with one income record per home. Vice Living rental flags suspend hosting for matching homes. See [property bridge](PROPERTY-MODS.md) for the optional ViceBnBSync.exe utility.
+
+The seven original rates are unchanged. Other rates use estimated value divided by 3,000, rounded to the nearest $5 with a $40 minimum. Catalogue data by CrumbleCode and PhialsBasement (GPL-3.0-or-later). Automated tests cover the full list. In-game verification of the expanded list is pending.
+
+## Earlier releases
+
 ## Property bridge 0.5.0 playtest
 
 Install ViceBnB-LARP.zip via aVIary with test versions enabled. VISE required. Update the scripts and reader together.

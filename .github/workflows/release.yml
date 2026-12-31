@@ -1,4 +1,4 @@
-name: ViceBnB Property bridge playtest
+name: ViceBnB build and release
 on:
   push:
     branches: [main]
@@ -55,7 +55,7 @@ jobs:
         with:
           name: reader
           path: merged/runtime/plugins
-      - name: Package eight runtime files and publish test
+      - name: Package eight runtime files and publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,6 +63,9 @@ jobs:
           cd merged/runtime
           zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties,guest}.luau
           unzip -t ViceBnB-LARP.zip
-          tag="v0.6.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "aVIary guest playtest. Requires VI Interiors API 4+ and 147 More Homes for seven stays. Both protagonists can manage the same LL and Homestead listings. Adds four default-open homes and distinguishes locked from occupied. Two real hours including offline. Privacy on next visit only. No door, save or sleep changes. Install ViceBnB-LARP.zip. Optional standalone ViceBnBSync.exe for Homestead offers only. Close the game and drag your LARP folder onto the EXE to preview. Review the README before applying. In-game verification pending."
-
+          if [[ "$(git log -1 --format=%s)" == "Release ViceBnB 0.7.0" ]]; then
+            head -n 14 ../../README.md > notes.md
+            gh release create v0.7.0 ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --latest --title "ViceBnB 0.7.0 — All homes and area filters" --notes-file notes.md
+          else
+            gh release create "v0.7.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --notes "ViceBnB development build"
+          fi
