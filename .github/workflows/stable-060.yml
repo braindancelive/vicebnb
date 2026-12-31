@@ -1,0 +1,33 @@
+name: Publish verified ViceBnB 0.6.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stable-060.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify playtest assets and publish
+        run: |
+          set -euo pipefail
+          gh release download v0.6.0-test.6.1 -p ViceBnB-LARP.zip -p ViceBnBSync.exe
+          echo 'b6d5912ed696006edf0d431f7531064b9601b0cc878083aee2e215c9525c3dc3  ViceBnB-LARP.zip' | sha256sum -c -
+          echo 'b2aa5971462cb2945393959778ccc68710d41df3472d721ce3a34e6add89dcf3  ViceBnBSync.exe' | sha256sum -c -
+          unzip -t ViceBnB-LARP.zip
+          cat > notes.md <<'END'
+          ## ViceBnB 0.6.0
+          
+          Install **ViceBnB-LARP.zip** through aVIary with VISE enabled. This is the same runtime as v0.6.0-test.6.1. Existing testers can switch to the stable channel.
+          
+          - **Rent** offers seven possible stays with VI Interiors API 4+ and 147 More Homes. Locked and occupied properties are unavailable.
+          - **My stays** provides directions and checkout. Each booking lasts two real hours including offline time. Early checkout gives no refund. Privacy applies on the next visit. Booking does not unlock doors or add sleep, saving or storage.
+          - **Host** lets both protagonists manage eligible Leonida Local and Homestead homes with one income record per property. Vice Living rental flags pause hosting for matched properties. Guest stays remain character-specific.
+          
+          The separate ViceBnBSync.exe utility is optional for Homestead offer filtering. Leave it out for normal phone use. See [property bridge instructions](https://github.com/braindancelive/vicebnb/blob/main/PROPERTY-MODS.md) before using it.
+          END
+          gh release create v0.6.0 ViceBnB-LARP.zip ViceBnBSync.exe --target 31e7be877817af7e196fa1d632a05d8c0ccbc5cc --title 'ViceBnB 0.6.0 — Guest stays and shared hosting' --notes-file notes.md --latest
