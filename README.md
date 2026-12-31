@@ -32,6 +32,12 @@ Install **ViceBnB-LARP.zip** through aVIary with VISE. Update the scripts and re
 
 The seven original rates are unchanged. Other rates use estimated value divided by 3,000, rounded to the nearest $5 with a $40 minimum. Catalogue data by CrumbleCode and PhialsBasement (GPL-3.0-or-later). Automated tests cover the full list. The area picker has also displayed all 179 homes in game.
 
+## Planned features
+
+We’re working toward full support for Leonida Local, Homestead, Vice Living and VI Interiors, including 147 More Homes. The plan is for the ViceBnB bridge to keep one consistent property list across all supported mods. Buy, sell or rent a home in one app and the others will reflect the change, so the same home won’t appear for sale twice or take conflicting bookings.
+
+We also plan to add floor area and amenities to listings so you can compare homes before booking. Today, the bridge reads property records and checks for overlapping rentals. Full two-way sync is still in development.
+
 ## Earlier releases
 
 ## Property bridge 0.5.0 playtest

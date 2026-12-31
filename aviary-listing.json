@@ -14,5 +14,7 @@
     "docs/screenshots/explore.webp",
     "docs/screenshots/area.webp",
     "docs/screenshots/host.webp"
-  ]
+  ],
+  "description": "Host properties you own through Leonida Local or Homestead. Vice Living shows your homes and pauses hosting on matched rentals. Find a stay through VI Interiors, with up to 179 homes when 147 More Homes is installed.",
+  "roadmap": "We’re working toward full support for Leonida Local, Homestead, Vice Living and VI Interiors, including 147 More Homes. The plan is for the ViceBnB bridge to keep one consistent property list across all supported mods. Buy, sell or rent a home in one app and the others will reflect the change, so the same home won’t appear for sale twice or take conflicting bookings."
 }
