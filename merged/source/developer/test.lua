@@ -1,5 +1,5 @@
 package.preload.vicebnb_guest=function()return dofile("scripts/lib/vicebnb_guest.luau")end
-local report,requested,registry
+local report,requested,registry,catalog
 package.preload.vicebnb_properties=function()return dofile("scripts/lib/vicebnb_properties.luau")end
 local key,pad,hsEvent,vlEvent,vlRaw
 vlRaw="absent"
@@ -15,7 +15,7 @@ package.preload.phone_app=function()return {create_app=function(a)
 package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
 package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
 vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function(k)return k==pad end},on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
- events={emit=function(n,v)requested=v end,on=function(name,f)if name=="vicere.portfolio.v1" then registry=f elseif name=="vicebnb.rooms.v3" then report=f end end},
+ events={emit=function(n,v)requested=v end,on=function(name,f)if name=="vicere.catalog.v1" then catalog=f elseif name=="vicere.portfolio.v1" then registry=f elseif name=="vicebnb.rooms.v3" then report=f end end},
  storage={get=function(k)return store[k]end,set=function(k,v)assert(k:match("^vicebnb_guest1_") or k=="vicebnb1_13" or k:match("^vicebnb1_homestead_%d+_123$"))store[k]=v return true end},
  gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
  app_poll=function()if open then open=false return 4 end end}},
@@ -196,7 +196,7 @@ launch("Properties")
 assert(app.rows[2].detail=="ViceRE online")
 assert(find("Unmapped") and find("Grayson Trailer"))
 hit("Filter: All owned")
-assert(#app.rows==4 and app.rows[3].detail=="LL + HS + VL / Rented")
+assert(#app.rows==5 and app.rows[4].detail=="LL + HS + VL / Rented")
 hit("10th Ave Apartment")
 assert(app.rows[4].detail=="Rented")
 click(nil,"B") assert(app.title=="Properties")
@@ -211,4 +211,21 @@ registry({error="too_large"}) hit("Refresh")
 assert(app.rows[2].detail=="ViceRE invalid")
 step() hit("Refresh") assert(find("Unmapped"))
 print("PASS shared bridge, overlap, stale and invalid snapshots, recovery")
+
+
+local a={"a","Alpha","LL+HS+VL",150000,345000,"County",10,20,30,"",0}
+local b={"b","Beta","VL",0,25000,"Town",11,12,13,"Neighbor",4}
+catalog({sequence=1,part=2,total=2,rows={b}})
+hit("Browse catalogue") assert(not find("Beta"))
+catalog({sequence=1,part=1,total=2,rows={a}})
+hit("Refresh") assert(app.rows[4].label=="Beta")
+hit("Sort: Base price") assert(app.rows[4].label=="Alpha")
+hit("Show: All homes") assert(find("Alpha") and not find("Beta"))
+hit("Show: All three") assert(find("Beta") and not find("Alpha"))
+hit("Beta") assert(app.rows[5].label=="Nearby only") hit("Set waypoint")
+click(nil,"B") assert(app.title=="Catalogue")
+for j=1,12 do tick(.25) end
+hit("Refresh") assert(not find("Beta"))
+click(nil,"B") assert(app.title=="Properties")
+print("PASS catalogue paging, filters, sorting, waypoint and expiry")
 verifyScreen(app)

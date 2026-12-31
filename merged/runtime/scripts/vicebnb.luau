@@ -169,11 +169,13 @@ end
 local app,host,tile,pic,queue,guest,menu
 local root=true
 local lastHome
-local properties
+local properties,browse
 local function back()
     queue=nil
     guest.cancel()
     local t=app.title
+    if t=="Catalogue details" then browse() return end
+    if t=="Catalogue" then properties() return end
     if t=="Property details" then properties() return end
     if t=="Properties" then menu() return end
     if t=="Explore" then app.visible=false return end
@@ -257,6 +259,78 @@ vise.events.on("vicere.portfolio.v1",function(bundle)
         vl={} vlBad=true
     end
 end)
+local catalogue,partial,catAge=nil,nil,99
+local function receive(batch)
+    local seq,n,total=batch.sequence,batch.part,batch.total
+    if type(seq)~="number" or type(n)~="number" or type(total)~="number"
+        or total<1 or total>32 or total%1~=0 or n<1 or n>total or n%1~=0
+        or type(batch.rows)~="table" or #batch.rows>512 then return end
+    if not partial or partial.seq~=seq then partial={seq=seq,total=total,parts={},count=0} end
+    if partial.total~=total or partial.parts[n] then return end
+    partial.parts[n]=batch.rows
+    partial.count=partial.count+1
+    if partial.count~=total then return end
+    local homes,seen={},{}
+    for _,part in ipairs(partial.parts) do
+        for _,r in ipairs(part) do
+            for _,i in ipairs({1,2,3,6,10}) do assert(type(r[i])=="string") end
+            for _,i in ipairs({4,5,11}) do assert(type(r[i])=="number" and r[i]>=0) end
+            assert(not seen[r[1]] and #homes<4096)
+            seen[r[1]]=true
+            local price=r[4]>0 and r[4] or r[5]
+            if r[5]>0 and r[5]<price then price=r[5] end
+            table.insert(homes,{r=r,price=price>0 and price or math.huge})
+        end
+    end
+    catalogue,catAge=homes,0
+end
+vise.events.on("vicere.catalog.v1",function(batch)
+    if not pcall(receive,batch) then partial=nil end
+end)
+local scopes={"All homes","All three","Nearby pairs","No claim","Homestead","Leonida Local","Vice Living"}
+local scope,cheap=1,true
+local function amount(p) return p>0 and "$"..tostring(p) or "Unknown" end
+browse=function()
+    local rows,items,owned={},{},{}
+    local ready=shared and age<2.5 and catAge<2.5 and catalogue
+    if ready then
+        for _,h in ipairs(shared) do owned[h.id]=true end
+        for _,home in ipairs(catalogue) do
+            local r=home.r
+            local include={true,r[3]=="LL+HS+VL",r[10]~="",not owned[r[1]],
+                string.find(r[3],"HS",1,true),string.find(r[3],"LL",1,true),string.find(r[3],"VL",1,true)}
+            if include[scope] then table.insert(items,home) end
+        end
+    end
+    table.sort(items,function(a,b)
+        if cheap and a.price~=b.price then return a.price<b.price end
+        if a.r[2]==b.r[2] then return a.r[1]<b.r[1] end
+        return a.r[2]<b.r[2]
+    end)
+    rows[1]={"Show: "..scopes[scope],function()scope=scope%#scopes+1 browse() end,#items.." homes"}
+    rows[2]={"Sort: "..(cheap and "Base price" or "Name"),function()cheap=not cheap browse() end,cheap and "Lowest known price first" or "Alphabetical"}
+    rows[3]={"Refresh",browse,ready and "Reference prices only" or "Waiting for ViceRE"}
+    for _,home in ipairs(items) do
+        local r=home.r
+        local label=home.price==math.huge and "" or " / "..amount(home.price)
+        if owned[r[1]] then label=label.." / Owned" end
+        table.insert(rows,{r[2],function()
+            local details={{r[2],nil,r[6]~="" and r[6] or r[3]},
+                {"Mapped apps",nil,r[3]},{"Homestead base",nil,amount(r[4])},{"Vice Living base",nil,amount(r[5])}}
+            if r[10]~="" then table.insert(details,{"Nearby only",nil,r[10].." / "..string.format("%.1f m",r[11])}) end
+            if type(r[7])=="number" and type(r[8])=="number" and type(r[9])=="number" then
+                table.insert(details,{"Set waypoint",function()
+                    local ok=pcall(vise.native.call,"HUD::_SET_NEW_WAYPOINT_AT_COORD","f32,f32,f32,i32->",r[7],r[8],r[9],0)
+                    say(ok and "Waypoint requested" or "Waypoint unavailable")
+                end,"Property coordinates"})
+            end
+            table.insert(details,{"Back"})
+            page(details,"Catalogue details")
+        end,r[3]..label})
+    end
+    table.insert(rows,{"Back"})
+    page(rows,"Catalogue")
+end
 local filters={"All owned","Overlaps","VL rentals","Leonida Local","Homestead","Vice Living"}
 local mode=1
 properties=function()
@@ -286,6 +360,7 @@ properties=function()
     local status=online and "ViceRE online" or failed and "ViceRE invalid" or shared and "ViceRE stale" or "Waiting for ViceRE"
     table.insert(rows,1,{"Filter: "..filters[mode],function() mode=mode%#filters+1 properties() end,n.." of "..#list.." homes"})
     table.insert(rows,2,{"Refresh",properties,status})
+    table.insert(rows,3,{"Browse catalogue",browse,"Prices, matches and waypoints"})
     if n==0 then table.insert(rows,{"No matching claims",nil,"Check filters and sources"}) end
     table.insert(rows,{"Back"})
     page(rows,"Properties")
@@ -310,6 +385,7 @@ end
 local retry=0
 local function tick(dt)
     dt=math.min(.25,math.max(0,dt))
+    catAge=catAge+math.max(0,dt)
     age=age+math.max(0,dt)
     vlAge=vlAge+dt
     homes.tick(dt)
@@ -364,4 +440,3 @@ vise.on_tick(function(dt)
     if not ok then guest.cancel() queue=nil app.visible=false delay=2 say(msg) end
 end)
 vise.on_unload(function() pcall(screen.close) if tile then pcall(phone.app_remove,tile) end end)
-

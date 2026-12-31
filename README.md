@@ -28,6 +28,7 @@ Install **ViceBnB-LARP.zip** alone. The bundle includes the exact [ViceRE](https
 - **ViceRE.asi** reads Leonida Local, Homestead and Vice Living. It publishes the merged property list and verified receipts from a single scan.
 - **ViceBnBReader.asi** now handles VI Interiors guest stays only. Keep both plugins.
 - Open **Explore → Properties** and refresh. Look for **ViceRE online**. Filter by provider, overlaps or Vice Living rentals. Unavailable data pauses hosting. No automatic deed transfers or wallet changes.
+- Choose **Browse catalogue** for mapped homes, including unowned listings. Use **All three** to see homes mapped across all apps or **Nearby pairs** to investigate possible matches. Set a waypoint from the details screen. Prices are catalogue values. No claim does not guarantee a home is for sale.
 - If you return to 0.7.0, use its original reader and scripts together. The stable version has its own legacy property reader.
 
 For maintainers, replace the root `vicere.lock` with the one from a ViceRE release. This triggers a new preview build. CI verifies the ASI against the pinned SHA-256 before and after packaging.
