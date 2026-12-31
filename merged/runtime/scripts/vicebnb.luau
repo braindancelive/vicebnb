@@ -1,4 +1,4 @@
--- ViceBnB 0.7.0 standalone. No imports from Leonida Local.
+-- ViceBnB 0.7.1 preview. No imports from Leonida Local.
 local Phone=require("phone_app")
 local screen=require("vicebnb_screen")
 local helpers=require("vise_helpers")
@@ -186,10 +186,13 @@ end
 local app,host,tile,pic,queue,guest,menu
 local root=true
 local lastHome
+local properties
 local function back()
     queue=nil
     guest.cancel()
     local t=app.title
+    if t=="Property details" then properties() return end
+    if t=="Properties" then menu() return end
     if t=="Explore" then app.visible=false return end
     if t=="Select area" or t=="Booking" or t=="Review stay" then guest.rent() return end
     if t=="Check out" then guest.stays() return end
@@ -225,6 +228,89 @@ local function page(opts,title)
     app:set_rows(rows)
     app.visible=true
 end
+-- Shared reports are informational only. Never use them for payouts or deeds.
+local shared,age,failed=nil,99,false
+local tags={ll="LL",hs="HS",vl="VL"}
+local function decode(raw)
+    if type(raw)~="table" or raw.schema~=1 or type(raw.properties)~="table"
+        or type(raw.sources)~="table" or #raw.properties>512 then return end
+    for code in pairs(tags) do
+        local state=raw.sources[code]
+        if state~="ok" and state~="absent" then return end
+    end
+    local out,seen={},{}
+    for _,r in ipairs(raw.properties) do
+        if type(r)~="table" or type(r.id)~="string" or r.id=="" or seen[r.id]
+            or type(r.name)~="string" or r.name=="" or type(r.ownedBy)~="table" then return end
+        seen[r.id]=true
+        local h={name=r.name,id=r.id,rented=r.viceLivingRented==true}
+        for _,code in ipairs(r.ownedBy) do
+            if not tags[code] or h[code] or raw.sources[code]~="ok" then return end
+            h[code]=true
+        end
+        if h.rented and not h.vl then return end
+        if h.ll or h.hs or h.vl then table.insert(out,h) end
+    end
+    if not next(seen) then return end
+    return out
+end
+vise.events.on("vicere.properties.v1",function(raw)
+    local ok,result=pcall(decode,raw)
+    shared=ok and result or nil
+    failed=not shared
+    age=0
+end)
+local function localProperties()
+    local out,byId={},{}
+    for key,c in pairs(catalog) do
+        local id=tonumber(key,16)
+        local h={name=c.label,id=key,ll=c.ll and homes.site(c.ll)~=nil,hs=homes.site(id)~=nil}
+        byId[id]=h
+        if h.ll or h.hs then table.insert(out,h) end
+    end
+    if not vlBad and vlAge<2.5 then
+        for _,v in ipairs(vl) do
+            local h=byId[v.id] or {name=v.label}
+            if not (h.ll or h.hs or h.vl) then table.insert(out,h) end
+            h.vl=true
+            h.rented=v.rented
+        end
+    end
+    return out
+end
+local filters={"All owned","Overlaps","VL rentals","Leonida Local","Homestead","Vice Living"}
+local mode=1
+properties=function()
+    local online=shared and age<7
+    local list=online and shared or localProperties()
+    local rows={}
+    table.sort(list,function(a,b)return a.name<b.name end)
+    for _,house in ipairs(list) do
+        local h=house
+        local namesHere={}
+        for _,code in ipairs({"ll","hs","vl"}) do
+            if h[code] then table.insert(namesHere,tags[code]) end
+        end
+        local matches={true,#namesHere>1,h.rented,h.ll,h.hs,h.vl}
+        if matches[mode] then
+            local summary=table.concat(namesHere," + ")..(h.rented and " / Rented" or "")
+            table.insert(rows,{h.name,function()
+                page({{h.name,nil,h.id or "Unmatched home"},
+                    {"Leonida Local",nil,h.ll and "Owned" or "No claim"},
+                    {"Homestead",nil,h.hs and "Owned" or "No claim"},
+                    {"Vice Living",nil,h.rented and "Rented" or h.vl and "Owned" or "No claim"},
+                    {"Back"}},"Property details")
+            end,summary})
+        end
+    end
+    local n=#rows
+    local status=online and "ViceRE online" or failed and "Reader / ViceRE invalid" or shared and "Reader / ViceRE stale" or "Built-in reader"
+    table.insert(rows,1,{"Filter: "..filters[mode],function() mode=mode%#filters+1 properties() end,n.." of "..#list.." homes"})
+    table.insert(rows,2,{"Refresh",properties,status})
+    if n==0 then table.insert(rows,{"No matching claims",nil,"Check filters and sources"}) end
+    table.insert(rows,{"Back"})
+    page(rows,"Properties")
+end
 local function ask(label,fn,name,i)
     page({{name,nil,"Collect to shared wallet"},{label,function()
         local _,_,receipt,rev=site(i)
@@ -240,11 +326,12 @@ menu=function()
     page({{"Rent",guest.rent,"Find a private room"},{"My stays",guest.stays,"Directions and checkout"},
         {"Host",function()
             if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check your property reader"},{"Back"}},"ViceBnB / Homes") end
-        end,"Manage your listings"}},"Explore")
+        end,"Manage your listings"},{"Properties",properties,"Compare ownership across mods"}},"Explore")
 end
 local retry=0
 local function tick(dt)
     dt=math.min(.25,math.max(0,dt))
+    age=age+math.max(0,dt)
     vlAge=vlAge+dt
     homes.tick(dt)
     if synced() then host.tick(dt) end

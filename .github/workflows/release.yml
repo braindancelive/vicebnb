@@ -67,5 +67,5 @@ jobs:
             head -n 14 ../../README.md > notes.md
             gh release create v0.7.0 ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --latest --title "ViceBnB 0.7.0 — All homes and area filters" --notes-file notes.md
           else
-            gh release create "v0.7.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --notes "ViceBnB development build"
+            gh release create "v0.7.1-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --notes "Explore → Properties combines LL, Homestead and Vice Living claims. Optional ViceRE support. Keep the bundled reader installed. Read-only preview, in-game verification pending."
           fi

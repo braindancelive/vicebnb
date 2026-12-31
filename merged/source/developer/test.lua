@@ -1,5 +1,5 @@
 package.preload.vicebnb_guest=function()return dofile("scripts/lib/vicebnb_guest.luau")end
-local report,requested
+local report,requested,registry
 package.preload.vicebnb_properties=function()return dofile("scripts/lib/vicebnb_properties.luau")end
 local key,pad,hsEvent,vlEvent,vlRaw
 vlRaw="absent"
@@ -15,7 +15,7 @@ package.preload.phone_app=function()return {create_app=function(a)
 package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
 package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
 vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function(k)return k==pad end},on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
- events={emit=function(n,v)requested=v end,on=function(name,f)if name=="vicebnb.rooms.v3" then report=f elseif name=="vicebnb.homes.v1" then hsEvent=f elseif name=="vicebnb.living.v1" then vlEvent=f else event=f end end},
+ events={emit=function(n,v)requested=v end,on=function(name,f)if name=="vicere.properties.v1" then registry=f elseif name=="vicebnb.rooms.v3" then report=f elseif name=="vicebnb.homes.v1" then hsEvent=f elseif name=="vicebnb.living.v1" then vlEvent=f else event=f end end},
  storage={get=function(k)return store[k]end,set=function(k,v)assert(k:match("^vicebnb_guest1_") or k=="vicebnb1_13" or k:match("^vicebnb1_homestead_%d+_123$"))store[k]=v return true end},
  gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
  app_poll=function()if open then open=false return 4 end end}},
@@ -182,4 +182,32 @@ report("1900007223,"..string.rep("O",178).."P") tick(.1)
 assert(money==250 and find("Check out"))
 print("PASS 179 homes, distance, area, availability, name, rates and booking #179")
 
+vlRaw="vl1;4c4e5260,1,10th Ave;,0,Unmapped"
+hsEvent(receipt)
+launch("Properties")
+assert(app.rows[2].detail=="Built-in reader")
+assert(find("Unmapped") and find("Grayson Trailer"))
+hit("Filter: All owned")
+assert(#app.rows==4 and app.rows[3].detail=="LL + HS + VL / Rented")
+hit("10th Ave Apartment")
+assert(app.rows[4].detail=="Rented")
+click(nil,"B") assert(app.title=="Properties")
+click(nil,"B") assert(app.title=="Explore")
+local sample={schema=1,sources={ll="ok",hs="ok",vl="ok"},properties={
+ {id="4c4e5260",name="Shared",ownedBy={"ll","hs","vl"},viceLivingRented=true},
+ {id="vl-62",name="Cottage",ownedBy={"vl"}},
+ {id="abcd1234",name="Empty",ownedBy={}}}}
+registry(sample)
+launch("Properties")
+assert(app.rows[2].detail=="ViceRE online" and find("Shared") and not find("Cottage"))
+hit("Filter: Overlaps") assert(find("Shared"))
+hit("Filter: VL rentals") hit("Filter: Leonida Local") hit("Filter: Homestead")
+assert(find("Cottage") and not find("Empty"))
+run(8) hit("Refresh")
+assert(not find("Cottage") and find("Unmapped"))
+registry(sample) sample.sources.hs="invalid" registry(sample) hit("Refresh")
+assert(not find("Shared") and find("Unmapped"))
+registry({schema=1,properties={42}}) hit("Refresh")
+assert(app.rows[2].detail=="Reader / ViceRE invalid")
+print("PASS built-in merge, ViceRE, filtering, details, stale and invalid fallback")
 verifyScreen(app)
