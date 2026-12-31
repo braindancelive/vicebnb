@@ -2,6 +2,13 @@
 
 Vicebnb is here. Make passive income from your owned properties or find a great home to spend some time in. Supports multiple real estate mods.
 
+<p align="center">
+  <a href="docs/screenshots/phone.webp"><img src="docs/screenshots/phone.webp" alt="ViceBnB selected on the in-game phone" width="19%"></a>
+  <a href="docs/screenshots/explore.webp"><img src="docs/screenshots/explore.webp" alt="Explore menu with Rent, My stays and Host" width="25%"></a>
+  <a href="docs/screenshots/area.webp"><img src="docs/screenshots/area.webp" alt="Area filter showing 179 homes and nearby rentals" width="27%"></a>
+  <a href="docs/screenshots/host.webp"><img src="docs/screenshots/host.webp" alt="Host listings for 10th Ave and Grayson Trailer" width="20%"></a>
+</p>
+
 ## 0.7.0 • Stable
 
 Install **ViceBnB-LARP.zip** through aVIary with VISE. Update the scripts and reader together. Existing bookings keep their property IDs and rates.
@@ -11,7 +18,7 @@ Install **ViceBnB-LARP.zip** through aVIary with VISE. Update the scripts and re
 - **My stays** provides directions and checkout. Each character can book one stay for two real hours including offline time. Payment uses the shared wallet. No early refunds. Privacy applies on the next visit. No changes to locks, sleep, saves or storage.
 - **Host** lets both protagonists manage eligible Leonida Local and Homestead properties with one income record per home. Vice Living rental flags suspend hosting for matching homes. See [property bridge](PROPERTY-MODS.md) for the optional ViceBnBSync.exe utility.
 
-The seven original rates are unchanged. Other rates use estimated value divided by 3,000, rounded to the nearest $5 with a $40 minimum. Catalogue data by CrumbleCode and PhialsBasement (GPL-3.0-or-later). Automated tests cover the full list. In-game verification of the expanded list is pending.
+The seven original rates are unchanged. Other rates use estimated value divided by 3,000, rounded to the nearest $5 with a $40 minimum. Catalogue data by CrumbleCode and PhialsBasement (GPL-3.0-or-later). Automated tests cover the full list. The area picker has also displayed all 179 homes in game.
 
 ## Earlier releases
 
