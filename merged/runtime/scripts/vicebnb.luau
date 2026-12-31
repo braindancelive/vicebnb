@@ -138,6 +138,11 @@ function B.owner()
     local id=N("INVENTORY::_INVENTORY_GET_INVENTORY_ID_FROM_PED","h->i32",h)
     if id and id~=0 and id~=-1 then return id end
 end
+-- Only the two story inventories share management. Preserve the deed owner.
+local function protagonist(id) return id==-1073741822 or id==-1073741821 end
+function B.canHost(owner)
+    return owner==B.account or (protagonist(owner) and protagonist(B.account))
+end
 local function wallet(delta) return N("VISE::_ADD_CASH","u32,i64->i64",0x545AA73A,delta) end
 function B.quote() return B.owner(),wallet(0) end
 local function refresh() B.account,balance=B.quote() end
@@ -157,7 +162,7 @@ function B.settle(nextRow,amount,k,prior,i)
     B.ready()
     check(not blocked(i) and homes.key(i)==k,"Invalid property")
     local _,_,r=site(i)
-    check(r and r.owner==B.account and db.get(k)==prior,"Deed changed")
+    check(r and B.canHost(r.owner) and db.get(k)==prior,"Deed changed")
     local after=balance+amount
     check(amount>0 and amount%1==0 and after<=2147483647,"Bank limit")
     local pending=table.concat({"pending",B.account,balance,after,prior,nextRow},"|")

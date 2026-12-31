@@ -47,11 +47,11 @@ function M.new(env)
         if not api.eligible(i) then return nil,"Residence unavailable" end
         if r==false then return nil,"Record locked / manual review" end
         if not receipt then return nil,"Original receipt required" end
-        if receipt.owner~=B.account then return nil,"Only the buyer can host" end
+        if not B.canHost(receipt.owner) then return nil,"Outside your household" end
         if r and r.host~=receipt.owner then return nil,"Host record mismatch" end
         local c=cache[i]
         if c and c.key==key(i) and c.raw==raw then r=c.r end
-        return r or {host=B.account,listed=0,tier=2,seconds=0,nights=0,due=0,paid=0,seq=0},s,raw
+        return r or {host=receipt.owner,listed=0,tier=2,seconds=0,nights=0,due=0,paid=0,seq=0},s,raw
     end
     local function advance(i)
         local r,s,raw=load(i)
@@ -170,3 +170,4 @@ function M.new(env)
     return api
 end
 return M
+

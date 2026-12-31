@@ -2,17 +2,22 @@
 local rooms={
  {"Rural Motel",85,-1222.6,3999.9,46.9,"int_home_lo_spl_01_rural_motel_01"},
  {"Motel Room 02",65,-2740.8,4561.6,22.9,"int_home_tw3_10_motel_02"},
- {"Motel Room 03",90,-2736.7,4584.3,22.8,"int_home_tw3_10_motel_03"}
+ {"Motel Room 03",90,-2736.7,4584.3,22.8,"int_home_tw3_10_motel_03"},
+ {"West Trailer",40,-3093.7,4199.6,24.4,"int_home_tw3_06_trailer_056"},
+ {"East Trailer",45,-3067.0,3917.0,21.9,"int_home_tw3_08_trailer_42"},
+ {"Fishing Cottage",95,-5193.9,-3226.3,5.7,"int_home_tw7_08_fishhouse"},
+ {"Two-storey House",150,-1131.0,-179.4,1.3,"int_home_ss_27_house_03a"}
 }
 local function new(e)
  local G={}
- local now,flags,age,serial=0,"---",99,0
+ local absent=string.rep("-",#rooms)
+ local now,flags,age,serial=0,absent,99,0
  local pending,heartbeat=nil,0
- local function request(i) vise.events.emit("vicebnb.privacy.v1",tostring(i)) end
- vise.events.on("vicebnb.rooms.v1",function(raw)
+ local function request(i) vise.events.emit("vicebnb.privacy.v2",tostring(i)) end
+ vise.events.on("vicebnb.rooms.v2",function(raw)
     if type(raw)~="string" then return end
-    local stamp,status=raw:match("^(%d+),([OLBP%-][OLBP%-][OLBP%-])$")
-    if not stamp or #stamp~=10 then return end
+    local stamp,status=raw:match("^(%d+),([OLBP%-]+)$")
+    if not stamp or #status~=#rooms or #stamp~=10 then return end
     now,flags,age,serial=tonumber(stamp),status,0,serial+1
  end)
  local function read(id)
@@ -56,7 +61,7 @@ local function new(e)
         end
         return
     end
-    if heartbeat>0 or age>=2.5 or flags=="---" then return end
+    if heartbeat>0 or age>=2.5 or flags==absent then return end
     heartbeat=1
     local id=e.owner()
     local i=0
@@ -97,7 +102,7 @@ local function new(e)
         local status=available(i)
         if status~="-" then
             table.insert(rows,{r[1],status=="O" and function() review(i) end or nil,
-                status=="O" and ("$"..r[2].." / 2 real hours") or status=="P" and "Reserved" or "Unavailable"})
+                status=="O" and ("$"..r[2].." / 2 real hours") or status=="P" and "Reserved" or status=="L" and "Locked" or "Occupied"})
         end
     end
     if #rows==0 then table.insert(rows,{"No rooms available",nil,"Requires VI Interiors + Homes"}) end

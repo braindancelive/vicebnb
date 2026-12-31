@@ -15,7 +15,7 @@ package.preload.phone_app=function()return {create_app=function(a)
 package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
 package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
 vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function(k)return k==pad end},on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
- events={emit=function(n,v)requested=v end,on=function(name,f)if name=="vicebnb.rooms.v1" then report=f elseif name=="vicebnb.homes.v1" then hsEvent=f elseif name=="vicebnb.living.v1" then vlEvent=f else event=f end end},
+ events={emit=function(n,v)requested=v end,on=function(name,f)if name=="vicebnb.rooms.v2" then report=f elseif name=="vicebnb.homes.v1" then hsEvent=f elseif name=="vicebnb.living.v1" then vlEvent=f else event=f end end},
  storage={get=function(k)return store[k]end,set=function(k,v)assert(k:match("^vicebnb_guest1_") or k=="vicebnb1_13" or k:match("^vicebnb1_homestead_%d+_123$"))store[k]=v return true end},
  gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
  app_poll=function()if open then open=false return 4 end end}},
@@ -78,15 +78,20 @@ local function grayson()
  hit("Grayson Trailer")
 end
 grayson() assert(not find("List this home"))
-owner=-1073741822
+owner=-1073741821
 grayson() hit("List this home")
+assert(store["vicebnb1_homestead_"..tonumber("91385dcd",16).."_123"]:match("^b1,%-1073741822,"))
+owner=-1073741822
+grayson() assert(find("Pause listing"))
 for i=1,245 do hsEvent(receipt) step() end
 grayson() hit("Collect $77") hit("Collect $77")
 step() assert(credits==2)
 hsEvent("hs1") step() assert(credits==2)
 run(3)
+owner=-1073741821
 grayson() hit("Collect $77") hit("Collect $77")
 hsEvent(receipt) step() assert(credits==3)
+owner=-1073741822
 grayson() assert(not find("Collect $77"))
 vlRaw="vl1;91385dcd,1,Grayson;d320f240,0,Island;,1,Unmapped"
 local saved=store["vicebnb1_homestead_"..tonumber("91385dcd",16).."_123"]
@@ -119,26 +124,34 @@ print("PASS independent snapshots, stable keys, invalid deeds, expiration and sa
 owner=91 money=100 credits=0
 local function launch(s) open=true step() hit(s) end
 launch("Rent") assert(not find("Rural Motel"))
-report("1900000000,OLB")
+report("1900000000,OLB----")
 launch("Rent") assert(not find("Motel Room 02"))
 hit("Rural Motel") hit("Book for $85")
 assert(requested=="1" and credits==0)
-report("1900000001,PLO") tick(.1)
+report("1900000001,PLO----") tick(.1)
 assert(money==15 and credits==1 and find("Check out"))
-report("1900000002,PLO") tick(.1)
+report("1900000002,PLO----") tick(.1)
 assert(credits==1)
 owner=92 launch("My stays") assert(not find("Check out"))
-owner=91 report("1900000004,PLO") launch("My stays") assert(find("Check out"))
-report("1900007201,OOO") launch("My stays") assert(not find("Check out"))
+owner=91 report("1900000004,PLO----") launch("My stays") assert(find("Check out"))
+report("1900007201,OOO----") launch("My stays") assert(not find("Check out"))
 launch("Rent") hit("Rural Motel") hit("Book for $85") assert(credits==1)
-money=200 report("1900007210,OOO")
+money=200 report("1900007210,OOO----")
 launch("Rent") hit("Motel Room 03") hit("Book for $90")
-report("1900007211,OOP") tick(.1)
+report("1900007211,OOP----") tick(.1)
 assert(credits==2 and money==110)
 hit("Check out") hit("End stay") assert(requested=="0" and not find("Check out"))
-report("1900007213,OOO") launch("Rent") hit("Motel Room 02") hit("Book for $65")
-fail=true report("1900007214,OPO") tick(.1)
+report("1900007213,OOO----") launch("Rent") hit("Motel Room 02") hit("Book for $65")
+fail=true report("1900007214,OPO----") tick(.1)
 assert(credits==3 and store.vicebnb_guest1_91:match("^pending"))
 fail=false run(4) launch("My stays") assert(not find("Check out") and credits==3)
 print("PASS guest privacy, billing, checkout, expiry, interrupted payment and player switch")
+owner=93 money=200
+report("1900007220,LLLOOOO") launch("Rent")
+assert(not find("Rural Motel") and app.rows[1].detail=="Locked")
+hit("Fishing Cottage") hit("Book for $95") assert(requested=="6")
+report("1900007221,LLLOOPO") tick(.1)
+assert(money==105 and find("Check out"))
+hit("Check out") hit("End stay") assert(requested=="0")
+print("PASS default locks and cottage checkout")
 verifyScreen(app)
