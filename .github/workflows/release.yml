@@ -2,7 +2,7 @@ name: ViceBnB build and release
 on:
   push:
     branches: [main]
-    paths: ['merged/runtime/**', 'merged/source/**', '.github/workflows/release.yml']
+    paths: ['vicere.lock', 'merged/runtime/**', 'merged/source/**', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,13 +23,11 @@ jobs:
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           cl /nologo /std:c++20 /EHsc /O2 /MT /LD /I. merged\source\developer\reader.cpp /link /OUT:ViceBnBReader.asi || exit /b 1
-          cl /nologo /std:c++20 /EHsc /O2 /MT merged\source\developer\sync.cpp /Fe:ViceBnBSync.exe
       - uses: actions/upload-artifact@v4
         with:
           name: reader
           path: |
             ViceBnBReader.asi
-            ViceBnBSync.exe
           if-no-files-found: error
   package:
     needs: reader
@@ -46,26 +44,36 @@ jobs:
           sudo apt-get install -y lua5.4
           cd merged/source
           lua5.4 developer/test.lua
-          lua5.4 developer/test_homestead.lua
-          for test in test test_hs test_bridge; do
-            g++ -std=c++17 "developer/$test.cpp" -o "/tmp/$test"
-            "/tmp/$test"
-          done
+      - name: Fetch and verify the shared ViceRE plugin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          read -r tag digest < vicere.lock
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-test\.[0-9]+\.[0-9]+)?$ ]]
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          gh release download "$tag" --repo braindancelive/ViceRE --pattern ViceRE-LARP.zip
+          mkdir -p merged/runtime/plugins
+          unzip -p ViceRE-LARP.zip plugins/ViceRE.asi > merged/runtime/plugins/ViceRE.asi
+          echo "$digest  merged/runtime/plugins/ViceRE.asi" | sha256sum -c -
       - uses: actions/download-artifact@v4
         with:
           name: reader
           path: merged/runtime/plugins
-      - name: Package eight runtime files and publish
+      - name: Package shared bridge and phone app
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           cd merged/runtime
-          zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties,guest}.luau
+          zip -X ViceBnB-LARP.zip plugins/ViceRE.asi plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties,guest}.luau
           unzip -t ViceBnB-LARP.zip
-          if [[ "$(git log -1 --format=%s)" == "Release ViceBnB 0.7.0" ]]; then
-            head -n 14 ../../README.md > notes.md
-            gh release create v0.7.0 ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --latest --title "ViceBnB 0.7.0 — All homes and area filters" --notes-file notes.md
-          else
-            gh release create "v0.7.1-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --notes "Explore → Properties combines LL, Homestead and Vice Living claims. Optional ViceRE support. Keep the bundled reader installed. Read-only preview, in-game verification pending."
+          read -r bridge digest < ../../vicere.lock
+          unzip -p ViceBnB-LARP.zip plugins/ViceRE.asi | sha256sum | grep -F "$digest"
+          if [[ "$(git log -1 --format=%s)" == "Release ViceBnB 0.8.0" ]]; then
+            [[ "$bridge" != *-test.* ]] || exit 1
+            gh release create v0.8.0 ViceBnB-LARP.zip --target "$GITHUB_SHA" --latest --title "ViceBnB 0.8.0" --notes "Includes ViceRE $bridge. Use this bundle alone. Keep both ASIs."
+            exit 0
           fi
+          tag="v0.8.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" ViceBnB-LARP.zip --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "Includes ViceRE $bridge. Use this bundle alone. Remove any separately managed ViceRE before installing. Keep both ASIs in the ZIP. Existing hosting and rental saves are retained. In-game verification pending."

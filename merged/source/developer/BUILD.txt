@@ -1,6 +1,4 @@
-Run from source archive root. Provide VISE SDK include directory containing vise.h in SDK. The test binary was cross-compiled with Zig 0.13.0.
-mkdir -p plugins
-zig cc -target x86_64-windows-gnu -shared -std=c++20 -I"$SDK" -O2 -g0 -fno-exceptions -fno-rtti developer/reader.cpp -o plugins/ViceBnBReader.asi
-Linux test commands
-g++ developer/test.cpp -o /tmp/vicebnb-test && /tmp/vicebnb-test
-texlua developer/test.lua
+Use .github/workflows/release.yml for the pinned VISE SDK and Windows commands.
+Build reader.cpp for guest stays only. The property framework is supplied by the
+ViceRE-LARP.zip release pinned in vicere.lock. Do not compile a private copy.
+Run lua5.4 developer/test.lua from merged/source to test the phone app.

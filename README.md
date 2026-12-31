@@ -21,13 +21,16 @@ ViceBnB is here. Make passive income from your owned properties or find a great 
   <a href="docs/screenshots/host.webp"><img src="docs/screenshots/host.webp" alt="Host listings for 10th Ave and Grayson Trailer" width="20%"></a>
 </p>
 
-## 0.7.1 preview • Properties
+## 0.8 preview • One shared bridge
 
-Open **Explore → Properties** to see a single list of reported homes. Cycle the filter to show overlaps, Vice Living rentals or homes from one provider. Select a home for the ownership breakdown. Refresh updates the list and shows which reader is in use.
+Install **ViceBnB-LARP.zip** alone. The bundle includes the exact [ViceRE](https://github.com/braindancelive/ViceRE) plugin used by standalone installations. If aVIary already manages ViceRE separately, close the game and remove that standalone package first. Leave your property mods and save data in place.
 
-- **No extra installation required.** ViceBnBReader.asi combines Leonida Local (LL), Homestead (HS) and Vice Living (VL) records.
-- **Optional [ViceRE](https://github.com/braindancelive/ViceRE)** supplies the shared list when its reports are valid. Keep ViceBnBReader.asi installed. Reports older than seven seconds or reporting an invalid source fall back to the built-in reader on refresh.
-- An overlap means multiple mods report the same home. It does not create extra income. This view cannot grant keys, change a deed or move money. Full two-way sync remains planned.
+- **ViceRE.asi** reads Leonida Local, Homestead and Vice Living. It publishes the merged property list and verified receipts from a single scan.
+- **ViceBnBReader.asi** now handles VI Interiors guest stays only. Keep both plugins.
+- Open **Explore → Properties** and refresh. Look for **ViceRE online**. Filter by provider, overlaps or Vice Living rentals. Unavailable data pauses hosting. No automatic deed transfers or wallet changes.
+- If you return to 0.7.0, use its original reader and scripts together. The stable version has its own legacy property reader.
+
+For maintainers, replace the root `vicere.lock` with the one from a ViceRE release. This triggers a new preview build. CI verifies the ASI against the pinned SHA-256 before and after packaging.
 
 ## 0.7.0 • Stable
 

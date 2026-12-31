@@ -1,4 +1,4 @@
--- ViceBnB 0.7.1 preview. No imports from Leonida Local.
+-- ViceBnB 0.8.0 preview. No imports from Leonida Local.
 local Phone=require("phone_app")
 local screen=require("vicebnb_screen")
 local helpers=require("vise_helpers")
@@ -25,43 +25,26 @@ end
 local sites={}
 for i,name in ipairs(names) do sites[i+12]=name end
 local accept=homes.register("ll",sites)
-local catalog={
-    ["4c4e5260"]={label="10th Ave Apartment",ll=13},
-    ["fdbe4eb2"]={label="9th Ave House",ll=14},
-    ["7dbeff7e"]={label="Capri Mansion",ll=15},
-    ["d320f240"]={label="Star Island Mansion",ll=16},
-    ["b577b050"]={label="Leaf Links Mansion",ll=17},
-    ["73d16432"]={label="Belville House",ll=18},
-    ["a3291a6f"]={label="Lake Bonner House",ll=19},
-    ["0ce641d5"]={label="Salton House",ll=20},
-    ["d12694f8"]={label="Hamlet Cottage",ll=21},
-    ["7260b9a4"]={label="Lake Tallaloko Cabin",ll=22},
-    ["3bd46e8b"]={label="Watson Lake House",ll=23},
-    ["bf423ee1"]={label="Kelly County House",ll=24},
-    ["28f9b969"]={label="Southside House",ll=25},
-    ["7778f46e"]={label="Vespucci Mansion",ll=nil},
-    ["5cdf19a0"]={label="Peacock Bay Houseboat",ll=nil},
-    ["41b30a9c"]={label="Waning Sands Trailer",ll=nil},
-    ["255caea2"]={label="Ocean Beach Condo",ll=nil},
-    ["d59b8dd5"]={label="Capri House",ll=nil},
-    ["91385dcd"]={label="Grayson Trailer",ll=nil},
-    ["7b9a700e"]={label="Stilt House",ll=nil},
-    ["ed2a5a17"]={label="Capri Bungalow",ll=nil},
-    ["ddd750ea"]={label="Swamp Cabin",ll=nil},
-    ["44343283"]={label="Pegassi Penthouse",ll=nil},
-    ["abaa5c67"]={label="Y Hotel",ll=nil},
-    ["a672b0b2"]={label="Kelly County Bungalow",ll=nil},
-    ["c62a382d"]={label="Key Lento Cottage",ll=nil},
-}
-local hsNames,alias={},{}
-for key,entry in pairs(catalog) do
-    local id=tonumber(key,16)
-    hsNames[id]=entry.label
-    alias[id]=entry.ll
+local catalog,alias={},{}
+local acceptHS
+local function initCatalog(rows)
+    if acceptHS then return end
+    local labels={}
+    for _,r in ipairs(rows) do
+        if type(r.id)=="string" and #r.id==8 and r.id:match("^%x+$") then
+            local id=tonumber(r.id,16)
+            local ll=r.llSite
+            if id<=25 or type(ll)~="number" or (ll~=0 and not sites[ll]) then error("Invalid ViceRE mapping") end
+            labels[id]=r.name
+            alias[id]=ll~=0 and ll or nil
+            catalog[r.id]={ll=alias[id]}
+        end
+    end
+    assert(next(labels),"No ViceRE properties")
+    acceptHS=homes.register("homestead",labels)
 end
-local acceptHS=homes.register("homestead",hsNames)
 local llState
-vise.events.on("vicebnb.homes.v1",function(raw)
+local function readHS(raw)
     if type(raw)~="string" or raw:sub(1,3)~="hs1" then acceptHS(nil) return end
     local rows,checkRaw={},"hs1"
     for row in raw:gmatch(";([^;]+)") do
@@ -75,13 +58,13 @@ vise.events.on("vicebnb.homes.v1",function(raw)
         checkRaw=checkRaw..";"..row
     end
     acceptHS(raw==checkRaw and rows or nil)
-end)
-vise.events.on("vicebnb.deeds.v1",function(raw)
+end
+local function readLL(raw)
     llState=snapshot(raw)
     accept(llState)
-end)
+end
 local vl,vlAge,vlBad={},0,true
-vise.events.on("vicebnb.living.v1",function(raw)
+local function readVL(raw)
     vlAge=0
     vlBad=true
     if raw=="absent" then vl={} vlBad=false return end
@@ -96,8 +79,8 @@ vise.events.on("vicebnb.living.v1",function(raw)
     end
     if raw~=checkRaw then return end
     vl=nextRows vlBad=false
-end)
-local function synced() return homes.synced() or (#vl>0 and not vlBad) end
+end
+local function synced() return homes.synced() or (#vl>0 and not vlBad and vlAge<2.5) end
 local function blocked(i)
     if vlBad or vlAge>=2.5 then return "Checking Vice Living" end
     for _,v in ipairs(vl) do
@@ -254,35 +237,31 @@ local function decode(raw)
     if not next(seen) then return end
     return out
 end
-vise.events.on("vicere.properties.v1",function(raw)
-    local ok,result=pcall(decode,raw)
-    shared=ok and result or nil
-    failed=not shared
-    age=0
-end)
-local function localProperties()
-    local out,byId={},{}
-    for key,c in pairs(catalog) do
-        local id=tonumber(key,16)
-        local h={name=c.label,id=key,ll=c.ll and homes.site(c.ll)~=nil,hs=homes.site(id)~=nil}
-        byId[id]=h
-        if h.ll or h.hs then table.insert(out,h) end
-    end
-    if not vlBad and vlAge<2.5 then
-        for _,v in ipairs(vl) do
-            local h=byId[v.id] or {name=v.label}
-            if not (h.ll or h.hs or h.vl) then table.insert(out,h) end
-            h.vl=true
-            h.rented=v.rented
-        end
-    end
-    return out
+local function ingest(bundle)
+    local list=assert(decode(bundle.registry),"Bad ViceRE registry")
+    initCatalog(bundle.registry.properties)
+    readLL(bundle.ll)
+    readHS(bundle.hs)
+    readVL(bundle.vl)
+    shared=list
 end
+vise.events.on("vicere.portfolio.v1",function(bundle)
+    local ok=pcall(ingest,bundle)
+    failed=not ok
+    age=0
+    if not ok then
+        shared=nil
+        llState=nil
+        accept(nil)
+        if acceptHS then acceptHS(nil) end
+        vl={} vlBad=true
+    end
+end)
 local filters={"All owned","Overlaps","VL rentals","Leonida Local","Homestead","Vice Living"}
 local mode=1
 properties=function()
-    local online=shared and age<7
-    local list=online and shared or localProperties()
+    local online=shared and age<2.5
+    local list=online and shared or {}
     local rows={}
     table.sort(list,function(a,b)return a.name<b.name end)
     for _,house in ipairs(list) do
@@ -304,7 +283,7 @@ properties=function()
         end
     end
     local n=#rows
-    local status=online and "ViceRE online" or failed and "Reader / ViceRE invalid" or shared and "Reader / ViceRE stale" or "Built-in reader"
+    local status=online and "ViceRE online" or failed and "ViceRE invalid" or shared and "ViceRE stale" or "Waiting for ViceRE"
     table.insert(rows,1,{"Filter: "..filters[mode],function() mode=mode%#filters+1 properties() end,n.." of "..#list.." homes"})
     table.insert(rows,2,{"Refresh",properties,status})
     if n==0 then table.insert(rows,{"No matching claims",nil,"Check filters and sources"}) end
@@ -325,7 +304,7 @@ menu=function()
     lastHome=nil
     page({{"Rent",guest.rent,"Find a private room"},{"My stays",guest.stays,"Directions and checkout"},
         {"Host",function()
-            if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check your property reader"},{"Back"}},"ViceBnB / Homes") end
+            if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check ViceRE.asi"},{"Back"}},"ViceBnB / Homes") end
         end,"Manage your listings"},{"Properties",properties,"Compare ownership across mods"}},"Explore")
 end
 local retry=0
