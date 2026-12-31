@@ -55,13 +55,14 @@ jobs:
         with:
           name: reader
           path: merged/runtime/plugins
-      - name: Package seven runtime files and publish test
+      - name: Package eight runtime files and publish test
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           cd merged/runtime
-          zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties}.luau
+          zip -X ViceBnB-LARP.zip plugins/ViceBnBReader.asi scripts/vicebnb.luau scripts/vicebnb.png scripts/vicebnb_stays.png scripts/lib/vicebnb_{host,screen,properties,guest}.luau
           unzip -t ViceBnB-LARP.zip
-          tag="v0.5.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "aVIary test build. Install ViceBnB-LARP.zip. Optional standalone ViceBnBSync.exe for Homestead offers only. Close the game and drag your LARP folder onto the EXE to preview. Review the README before applying. In-game verification pending."
+          tag="v0.6.0-test.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" ViceBnB-LARP.zip plugins/ViceBnBSync.exe --target "$GITHUB_SHA" --prerelease --title "ViceBnB $tag" --notes "aVIary guest playtest. Requires VI Interiors API 4+ and 147 More Homes for unlocked motel rooms. Two real hours including offline. Privacy on next visit only. No door, save or sleep changes. Install ViceBnB-LARP.zip. Optional standalone ViceBnBSync.exe for Homestead offers only. Close the game and drag your LARP folder onto the EXE to preview. Review the README before applying. In-game verification pending."
+

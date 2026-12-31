@@ -21,7 +21,7 @@ local function draw(a)
     local detail=a.title=="ViceBnB" and #a.rows>3
     D.rect(0,0,w,1080,white)
     text("ViceBnB",32,50,43,rose,true,w-70)
-    text("HOST",w-121,64,24,gray,true,100)
+    text((home or a.title=="ViceBnB" or a.title=="Review payment") and "HOST" or "STAY",w-121,64,24,gray,true,100)
     local from=detail and 2 or 1
     local count=home and 5 or 7
     local top=home and 202 or 243
@@ -132,3 +132,4 @@ function S.frame(a,dt)
     return true
 end
 return S
+

@@ -1,4 +1,4 @@
--- ViceBnB 0.5.0 standalone. No imports from Leonida Local.
+-- ViceBnB 0.6.0 standalone. No imports from Leonida Local.
 local Phone=require("phone_app")
 local screen=require("vicebnb_screen")
 local helpers=require("vise_helpers")
@@ -141,11 +141,14 @@ end
 local function wallet(delta) return N("VISE::_ADD_CASH","u32,i64->i64",0x545AA73A,delta) end
 function B.quote() return B.owner(),wallet(0) end
 local function refresh() B.account,balance=B.quote() end
-function B.ready()
-    check(synced() and B.account,"Deeds offline")
+local function freeRoam()
     for _,k in ipairs({"MISC::_IS_SAVE_IN_PROGRESS","VISE::_IS_MISSION_ACTIVE","STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS","ANIMSCENE::_IS_CUTSCENE_PLAYING"}) do
         check(N(k,"->b")==false,"Use in free roam")
     end
+end
+function B.ready()
+    check(synced() and B.account,"Deeds offline")
+    freeRoam()
     local id,b=B.quote()
     check(id==B.account and b==balance and type(b)=="number" and b>=0 and b%1==0,"Account changed")
 end
@@ -165,12 +168,27 @@ function B.settle(nextRow,amount,k,prior,i)
     local id,b=B.quote()
     check(id==B.account and b==after and observed==after and db.get(k)==pending and B.write(k,nextRow),"Payment needs review")
 end
-local app,host,tile,pic,queue
+local function charge(k,prior,stay,owner,before,cost)
+    freeRoam()
+    local id,b=B.quote()
+    check(id==owner and b==before and b>=cost and db.get(k)==prior,"Booking changed")
+    local hold=table.concat({"pending",owner,b,cost,stay},"|")
+    check(B.write(k,hold),"Cannot reserve room")
+    local observed=wallet(-cost)
+    local who,after=B.quote()
+    check(who==owner and observed==b-cost and after==observed and db.get(k)==hold and B.write(k,stay),"Payment needs review")
+end
+local app,host,tile,pic,queue,guest,menu
 local root=true
 local lastHome
 local function back()
     queue=nil
-    if root then app.visible=false return end
+    guest.cancel()
+    local t=app.title
+    if t=="Explore" then app.visible=false return end
+    if t=="Booking" or t=="Review stay" then guest.rent() return end
+    if t=="Check out" then guest.stays() return end
+    if t=="My stays" or t=="Rent" or root then menu() return end
     local review=app.title=="Review payment"
     host.portfolio()
     if lastHome then
@@ -210,12 +228,23 @@ local function ask(label,fn,name,i)
 end
 host=require("vicebnb_host").new({ids=homes.ids,key=homes.key,bank=B,check=check,cash=cash,say=say,ask=ask,refresh=refresh,
     blocked=blocked,external=external,source=source,idle=function()return not app.visible end,balance=function()return balance end,site=site,synced=synced,page=page})
+guest=require("vicebnb_guest").new({owner=B.owner,quote=B.quote,write=B.write,charge=charge,
+    visible=function() return app.visible end,page=page,say=say})
+menu=function()
+    lastHome=nil
+    page({{"Rent",guest.rent,"Find a private room"},{"My stays",guest.stays,"Directions and checkout"},
+        {"Host",function()
+            if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check your property reader"},{"Back"}},"ViceBnB / Homes") end
+        end,"Manage your listings"}},"Explore")
+end
 local retry=0
 local function tick(dt)
     dt=math.min(.25,math.max(0,dt))
     vlAge=vlAge+dt
     homes.tick(dt)
     if synced() then host.tick(dt) end
+    if not tile or not phone.is_open() then app.visible=false guest.cancel() end
+    guest.tick(dt)
     if not tile then
         retry=retry-dt
         if retry>0 then return end
@@ -230,7 +259,7 @@ local function tick(dt)
     if event==tile then
         lastHome=nil
         queue=nil
-        if synced() then host.portfolio() else page({{"Deeds offline",nil,"Check ViceBnBReader and deeds"},{"Back",back}},"ViceBnB / Homes") end
+        guest.cancel() menu()
         return
     end
     if not app.visible then return end
@@ -261,6 +290,7 @@ vise.on_tick(function(dt)
     if delay>0 then delay=delay-dt return end
     local ok,msg=pcall(tick,dt)
     if not ok or not app.visible then pcall(screen.close) end
-    if not ok then queue=nil app.visible=false delay=2 say(msg) end
+    if not ok then guest.cancel() queue=nil app.visible=false delay=2 say(msg) end
 end)
 vise.on_unload(function() pcall(screen.close) if tile then pcall(phone.app_remove,tile) end end)
+

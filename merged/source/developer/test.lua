@@ -1,3 +1,5 @@
+package.preload.vicebnb_guest=function()return dofile("scripts/lib/vicebnb_guest.luau")end
+local report,requested
 package.preload.vicebnb_properties=function()return dofile("scripts/lib/vicebnb_properties.luau")end
 local key,pad,hsEvent,vlEvent,vlRaw
 vlRaw="absent"
@@ -13,8 +15,8 @@ package.preload.phone_app=function()return {create_app=function(a)
 package.preload.vise_helpers=function()return {player_ped=function()return 1 end} end
 package.preload.vicebnb_host=function()return dofile("scripts/lib/vicebnb_host.luau")end
 vise={input={just_pressed=function(k)return k==key end,pad_just_pressed=function(k)return k==pad end},on_tick=function(f)tick=f end,on_unload=function()end,ui={on_hud=function()end},log=print,
- events={on=function(name,f)if name=="vicebnb.homes.v1" then hsEvent=f elseif name=="vicebnb.living.v1" then vlEvent=f else event=f end end},
- storage={get=function(k)return store[k]end,set=function(k,v)assert(k=="vicebnb1_13" or k:match("^vicebnb1_homestead_%d+_123$"))store[k]=v return true end},
+ events={emit=function(n,v)requested=v end,on=function(name,f)if name=="vicebnb.rooms.v1" then report=f elseif name=="vicebnb.homes.v1" then hsEvent=f elseif name=="vicebnb.living.v1" then vlEvent=f else event=f end end},
+ storage={get=function(k)return store[k]end,set=function(k,v)assert(k:match("^vicebnb_guest1_") or k=="vicebnb1_13" or k:match("^vicebnb1_homestead_%d+_123$"))store[k]=v return true end},
  gameui={picture_load=function()return 1 end,phone={app_add=function()return 4 end,is_open=function()return true end,
  app_poll=function()if open then open=false return 4 end end}},
  native={call=function(k,s,p,d)
@@ -29,7 +31,7 @@ local function step(str)vlEvent(vlRaw) event(str or raw)for i=1,4 do tick(.25)en
 local function run(n) for i=1,n do step()end end
 local function find(s)for _,row in ipairs(app.rows) do if row.label==s then return row.on_select end end end
 local function hit(s)assert(find(s),s)()end
-local function home()open=true step()hit("10th Ave")end
+local function home()open=true step()hit("Host")hit("10th Ave")end
 dofile("scripts/vicebnb.luau")
 local function click(k,b)
  key,pad=k,b
@@ -38,11 +40,13 @@ local function click(k,b)
 end
 step()
 open=true tick(.016)
+hit("Host")
 click(1)
 assert(app.title=="ViceBnB")
 click(2)
 assert(app.title=="ViceBnB / Homes" and app.selected==1)
 click(nil,"B")
+assert(app.title=="Explore") click(nil,"B")
 assert(not app.visible)
 open=true tick(.016)
 click("BACKSPACE")
@@ -69,7 +73,7 @@ run(200)home()assert(not find("Collect $43") and credits==2)
 fail=false
 local receipt="hs1;91385dcd,-1073741822,18000,123;4c4e5260,-1073741822,12000,124"
 local function grayson()
- hsEvent(receipt) open=true step()
+ hsEvent(receipt) open=true step()hit("Host")
  assert(not find("10th Ave Apartment"))
  hit("Grayson Trailer")
 end
@@ -93,7 +97,6 @@ grayson() assert(not find("List this home") and not find("Collect $77"))
 vlRaw="vl1;91385dcd,0,Grayson"
 grayson() assert(find("Pause listing"))
 print("PASS Grayson: buyer, overlap, stale and missing purchase, single payout")
-verifyScreen(app)
 print("PASS")
 local homes=require("vicebnb_properties").new()
 local ll=homes.register("ll",{[13]="House"})
@@ -112,3 +115,30 @@ assert(not hs({[13]=row}) and not hs({[101]={owner=0,price=1}}))
 assert(hs({[101]=row}) and hs({}) and not homes.site(101))
 assert(not ll(nil) and not homes.site(13))
 print("PASS independent snapshots, stable keys, invalid deeds, expiration and sale")
+
+owner=91 money=100 credits=0
+local function launch(s) open=true step() hit(s) end
+launch("Rent") assert(not find("Rural Motel"))
+report("1900000000,OLB")
+launch("Rent") assert(not find("Motel Room 02"))
+hit("Rural Motel") hit("Book for $85")
+assert(requested=="1" and credits==0)
+report("1900000001,PLO") tick(.1)
+assert(money==15 and credits==1 and find("Check out"))
+report("1900000002,PLO") tick(.1)
+assert(credits==1)
+owner=92 launch("My stays") assert(not find("Check out"))
+owner=91 report("1900000004,PLO") launch("My stays") assert(find("Check out"))
+report("1900007201,OOO") launch("My stays") assert(not find("Check out"))
+launch("Rent") hit("Rural Motel") hit("Book for $85") assert(credits==1)
+money=200 report("1900007210,OOO")
+launch("Rent") hit("Motel Room 03") hit("Book for $90")
+report("1900007211,OOP") tick(.1)
+assert(credits==2 and money==110)
+hit("Check out") hit("End stay") assert(requested=="0" and not find("Check out"))
+report("1900007213,OOO") launch("Rent") hit("Motel Room 02") hit("Book for $65")
+fail=true report("1900007214,OPO") tick(.1)
+assert(credits==3 and store.vicebnb_guest1_91:match("^pending"))
+fail=false run(4) launch("My stays") assert(not find("Check out") and credits==3)
+print("PASS guest privacy, billing, checkout, expiry, interrupted payment and player switch")
+verifyScreen(app)
