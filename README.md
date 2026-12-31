@@ -1,6 +1,18 @@
+![ViceBnB — Rent, Stay, Host](docs/screenshots/cover.png)
+
 # ViceBnB
 
-Vicebnb is here. Make passive income from your owned properties or find a great home to spend some time in. Supports multiple real estate mods.
+ViceBnB is here. Make passive income from your owned properties or find a great home to spend some time in. Supports multiple real estate mods.
+
+**Requires VISE** · [Download ViceBnB](https://github.com/braindancelive/vicebnb/releases/latest)
+
+| Optional integration | What it adds |
+| --- | --- |
+| Leonida Local | Host homes you own and collect rental income. |
+| Homestead | Host eligible purchases and optionally sync overlapping offers. |
+| Vice Living | See owned homes and pause hosting on matched rentals. Hosting still requires a Leonida Local or Homestead deed. |
+| VI Interiors (API 4+) | Book stays in up to 32 base homes. |
+| 147 More Homes | Expand VI Interiors to 179 homes. |
 
 <p align="center">
   <a href="docs/screenshots/phone.webp"><img src="docs/screenshots/phone.webp" alt="ViceBnB selected on the in-game phone" width="19%"></a>

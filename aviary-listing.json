@@ -1,0 +1,18 @@
+{
+  "name": "ViceBnB",
+  "summary": "ViceBnB is here. Make passive income from your owned properties or find a great home to spend some time in. Supports multiple real estate mods.",
+  "integrations": [
+    "Leonida Local",
+    "Homestead",
+    "Vice Living",
+    "VI Interiors",
+    "147 More Homes"
+  ],
+  "images": [
+    "docs/screenshots/cover.png",
+    "docs/screenshots/phone.webp",
+    "docs/screenshots/explore.webp",
+    "docs/screenshots/area.webp",
+    "docs/screenshots/host.webp"
+  ]
+}
